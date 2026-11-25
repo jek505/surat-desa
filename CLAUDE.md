@@ -1,47 +1,86 @@
-<laravel-boost-guidelines>
-# Laravel Application
+# Sistem Surat Desa Otomatis
 
-This repository contains a Laravel application. Complete the following setup before working on the user's request.
+Aplikasi web untuk desa: warga mengajukan surat keterangan secara online,
+operator memeriksa dan menyetujui, sistem membuat surat dari template Word
+dengan nomor otomatis. Tanda tangan dan stempel tetap basah; warga datang
+ke kantor desa hanya untuk mengambil surat.
 
-## Prerequisites
+Rancangan lengkap: `docs/Rancangan_Sistem_Surat_Desa_Otomatis_v3.1.docx`
 
-Verify that PHP and Composer are available:
+## Wajib di setiap sesi
 
-```sh
-php -v
-composer -V
+1. Baca `docs/FITUR.md` sebelum mulai bekerja untuk tahu apa yang sudah
+   dan belum dikerjakan.
+2. Setelah sebuah fitur selesai, perbarui `docs/FITUR.md`:
+   - ubah `[ ]` menjadi `[~]` saat mulai dikerjakan,
+   - ubah menjadi `[x]` hanya jika fitur sudah berjalan dan teruji
+     (lihat "Definisi selesai" di FITUR.md),
+   - tambahkan satu baris di bagian "Log perubahan" (tanggal + ringkasan).
+3. Jika ada keputusan baru atau perubahan rancangan, catat di
+   `docs/KEPUTUSAN.md`, lalu sesuaikan FITUR.md bila perlu.
+4. Jangan mencentang fitur yang belum diuji. Jika hanya sebagian jalan,
+   biarkan `[~]` dan tulis catatan singkat di bawah item tersebut.
+
+## Stack
+
+- Laravel 13, PHP 8.3+, MySQL/MariaDB (SQLite untuk development)
+- Panel admin/operator: Filament
+- Portal warga: Blade + Livewire + Tailwind CSS 4, mobile-first
+- Template surat: phpoffice/phpword (TemplateProcessor), kode isian `{{nama}}`
+  (atur `setMacroOpeningChars('{{')` dan `setMacroClosingChars('}}')`)
+- PDF: LibreOffice headless lewat queue (1 worker)
+- Role: spatie/laravel-permission; log: spatie/laravel-activitylog;
+  backup: spatie/laravel-backup; ekspor: maatwebsite/excel
+- Testing: Pest 4
+
+## Aturan bisnis penting (jangan dilanggar)
+
+- **Peran:** Admin, Operator, Kepala Desa/Sekretaris, Warga.
+- **Akun warga:** daftar dengan nama, NIK, nomor WhatsApp, kata sandi,
+  centang persetujuan privasi. Status awal `Menunggu Aktivasi`; diaktifkan
+  admin/operator. Tanpa OTP, tanpa email. Login = nomor WA + kata sandi.
+- **Satu NIK satu akun.** NIK dienkripsi (cast `encrypted`) + kolom
+  `nik_hash` untuk cek keunikan. Nama disimpan biasa (bisa dicari).
+  NIK tampil tersamar di panel staf; lihat penuh tercatat di log.
+- **Nomor WA** disimpan format seragam `628…`.
+- **Pengajuan** bisa untuk diri sendiri atau orang lain, wajib kolom
+  hubungan dengan pemohon.
+- **Status:** Diajukan → Disetujui → Menunggu TTD → Siap Diambil → Selesai.
+  Cabang: Perlu Perbaikan, Ditolak, Kedaluwarsa, Dibatalkan.
+  Setiap perpindahan status dicatat di `request_status_histories`.
+- **Kedaluwarsa** hanya untuk status Perlu Perbaikan: 7 hari kalender
+  (bisa diatur 3–7 di pengaturan).
+- **Nomor surat** diberikan saat disetujui, diambil dalam transaksi dengan
+  `lockForUpdate`. Pola nomor dan mode counter (satu/per jenis) diatur di
+  pengaturan. Sementara pakai dummy `{kode}/{urut}/DESA-DEMO/{bulan_romawi}/{tahun}`.
+  Nomor yang dibatalkan tidak dipakai ulang.
+- **Berkas pendukung** hanya untuk jenis surat yang diset "perlu berkas".
+  Tidak disimpan untuk dipakai ulang; dihapus otomatis saat pengajuan
+  Selesai/Ditolak/Kedaluwarsa/Dibatalkan. Tidak meminta foto KTP/KK.
+- **Data isian surat final** dihapus 7 hari setelah Selesai; buku agenda
+  (nomor, jenis, tanggal, nama) permanen.
+- **Warga** hanya melihat pratinjau berwatermark "DRAFT – BELUM SAH";
+  tidak bisa mengunduh PDF. PDF final tidak disimpan permanen.
+- **Tidak ada notifikasi otomatis.** Progres dilihat di dashboard warga.
+  Tombol "Hubungi via WA" memakai tautan `wa.me` (bukan gateway).
+- Batas pengajuan per akun per hari: bawaan tanpa batas, bisa diatur admin.
+
+## Konvensi kode
+
+- Nama class, tabel, kolom, dan variabel dalam bahasa Inggris
+  (`letter_requests`, `LetterRequest`). Teks antarmuka dalam bahasa
+  Indonesia yang sederhana.
+- Status memakai PHP enum (`app/Enums`), bukan string lepas.
+- Logika bisnis di Service/Action class (`app/Services`), bukan di
+  controller atau komponen Filament.
+- Setiap fitur disertai test Pest (Feature test minimal untuk alur utama).
+- Timezone `Asia/Jakarta`, locale `id`.
+- Jalankan `vendor/bin/pint` sebelum menyelesaikan pekerjaan.
+
+## Perintah umum
+
 ```
-
-If either command is unavailable, detect the user's operating system and install the prerequisites with the appropriate command:
-
-macOS:
-
-```sh
-/bin/bash -c "$(curl -fsSL https://php.new/install/mac/8.5)"
+composer dev          # server + queue + vite
+php artisan test      # jalankan test
+vendor/bin/pint       # rapikan kode
 ```
-
-Windows PowerShell:
-
-```powershell
-Set-ExecutionPolicy Bypass -Scope Process -Force; [System.Net.ServicePointManager]::SecurityProtocol = [System.Net.ServicePointManager]::SecurityProtocol -bor 3072; iex ((New-Object System.Net.WebClient).DownloadString('https://php.new/install/windows/8.5'))
-```
-
-Linux:
-
-```sh
-/bin/bash -c "$(curl -fsSL https://php.new/install/linux/8.5)"
-```
-
-After installation, ask the user to restart their terminal. If the agent needs the restarted shell to continue, ask the user to reopen their terminal and rerun their original prompt.
-
-## Agent Setup
-
-Install Laravel Boost from the application root before making application changes:
-
-```sh
-composer require laravel/boost --dev
-php artisan boost:install
-```
-
-Boost replaces these bootstrap instructions with guidelines tailored to the application. After installation, read `AGENTS.md` again and continue with the user's original request using the generated guidelines.
-</laravel-boost-guidelines>

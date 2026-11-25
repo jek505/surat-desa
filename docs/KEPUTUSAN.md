@@ -1,0 +1,23 @@
+# Catatan Keputusan
+
+Setiap keputusan penting dicatat di sini beserta tanggal dan alasannya.
+Keputusan terbaru di paling atas.
+
+## 2026-11-25 · Rancangan v3.1
+
+| Topik | Keputusan | Alasan |
+|---|---|---|
+| Verifikasi warga | Online oleh operator, tanpa datang ke kantor | Verifikasi sosial: perangkat desa mengenal warganya |
+| Pendaftaran | Nama, NIK, nomor WA, kata sandi; diaktifkan admin | Tanpa biaya OTP; NIK memudahkan pencocokan dengan buku induk |
+| OTP dan notifikasi | Tidak ada | Progres cukup dilihat di dashboard; hemat biaya |
+| Tanda tangan | Tetap basah, bukan TTE | Mengikuti praktik desa |
+| Pengambilan surat | Warga datang sendiri, boleh diwakilkan dengan kode pengajuan | Konsekuensi tanda tangan basah |
+| Pemohon | Satu akun per orang, bisa mengajukan untuk orang lain + kolom hubungan | Satu HP sering dipakai satu keluarga |
+| Berkas pendukung | Admin memilih per jenis surat; tidak disimpan; tanpa foto KTP/KK | Mengurangi data sensitif |
+| Kedaluwarsa | 7 hari kalender, hanya untuk status Perlu Perbaikan | Tanpa notifikasi, warga perlu waktu untuk melihat dashboard |
+| Retensi data surat | Data isian dihapus 7 hari setelah Selesai; buku agenda permanen | Privasi; konsekuensinya surat tidak bisa dicetak ulang setelah 7 hari |
+| Nomor surat | Dummy sambil menunggu desa; pola dan mode counter di pengaturan | Coding tidak perlu menunggu konfirmasi desa |
+| Batas pengajuan | Bawaan tanpa batas, bisa diatur admin | Fleksibel untuk desa |
+| Surat tidak diambil | Tidak kedaluwarsa; pengingat setelah 30 hari | Surat sudah bernomor dan ditandatangani |
+| Template MVP | Disiapkan developer; unggah mandiri di Tahap 2 | Fitur unggah dengan cek otomatis paling rumit |
+| Survei kepuasan (IKM) | Ditunda ke Tahap 3 | Bukan prioritas MVP |
