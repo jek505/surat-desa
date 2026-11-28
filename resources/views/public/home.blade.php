@@ -1,5 +1,5 @@
 <x-layouts.app :wide="true">
-    <section class="overflow-hidden rounded-2xl bg-gradient-to-br from-brand-700 to-brand-900 px-6 py-10 text-white sm:px-10">
+    <section class="overflow-hidden rounded-2xl bg-gradient-to-br from-brand-600 to-brand-800 px-6 py-10 text-white sm:px-10">
         <p class="text-sm font-medium text-brand-200">{{ \App\Models\Setting::get('village_name') }}</p>
         <h1 class="mt-2 max-w-xl text-3xl font-bold leading-tight sm:text-4xl">Urus surat desa dari rumah.</h1>
         <p class="mt-3 max-w-xl text-brand-100">Ajukan surat keterangan secara online, pantau prosesnya, lalu ambil surat yang sudah ditandatangani di kantor desa.</p>

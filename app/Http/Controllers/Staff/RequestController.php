@@ -15,6 +15,7 @@ use App\Support\LetterForm;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
@@ -182,12 +183,20 @@ class RequestController extends Controller
         return response()->download($path, $name)->deleteFileAfterSend();
     }
 
-    public function preview(LetterRequest $letterRequest, DocumentRenderer $renderer): BinaryFileResponse
+    public function preview(LetterRequest $letterRequest, DocumentRenderer $renderer): BinaryFileResponse|Response
     {
         abort_if($letterRequest->isPurged(), 404);
         $version = $letterRequest->version ?? $letterRequest->letterType->currentVersion;
 
-        return response()->file($renderer->previewImage($version, $renderer->values($letterRequest, $letterRequest->letter)), [
+        try {
+            $png = $renderer->previewImage($version, $renderer->values($letterRequest, $letterRequest->letter));
+        } catch (\RuntimeException $e) {
+            report($e);
+
+            return response($e->getMessage(), 503);
+        }
+
+        return response()->file($png, [
             'Content-Type' => 'image/png', 'Cache-Control' => 'no-store',
         ])->deleteFileAfterSend();
     }

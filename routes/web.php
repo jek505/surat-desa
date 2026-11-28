@@ -31,6 +31,7 @@ Route::middleware('auth')->group(function () {
 // Portal warga
 Route::middleware(['auth', 'password.changed', 'role:'.Role::Warga->value])->name('citizen.')->group(function () {
     Route::get('/beranda', Citizen\DashboardController::class)->name('dashboard');
+    Route::view('/akun', 'citizen.account')->name('account');
 
     Route::middleware('active')->group(function () {
         Route::get('/ajukan', [Citizen\LetterRequestController::class, 'choose'])->name('requests.choose');

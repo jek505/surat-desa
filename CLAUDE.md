@@ -32,6 +32,9 @@ Rancangan lengkap: `docs/Rancangan_Sistem_Surat_Desa_Otomatis_v3.1.docx`
 - Peran: kolom `role` + middleware `role:` (tanpa spatie/permission)
 - Log aktivitas: tabel `activity_logs` + `App\Services\ActivityLogger`
 - Ekspor buku agenda: CSV (bisa dibuka Excel)
+- Grafik dasbor: Chart.js (`resources/js/charts.js`, dimuat hanya di halaman yang punya `[data-chart]`)
+- Bahasa: `lang/id` + locale dipaksa `id`; pesan validasi browser diterjemahkan di `resources/js/app.js`
+- Cek LibreOffice: `php artisan suratdesa:cek-libreoffice`
 - Tugas terjadwal: `php artisan suratdesa:perawatan` (dijadwalkan tiap jam)
 - Testing: Pest 4 (`tests/Feature`, `tests/Unit`)
 
@@ -88,6 +91,8 @@ Rancangan lengkap: `docs/Rancangan_Sistem_Surat_Desa_Otomatis_v3.1.docx`
 - Setiap fitur disertai test Pest (Feature test minimal untuk alur utama).
 - Timezone `Asia/Jakarta`, locale `id`.
 - Jalankan `vendor/bin/pint` sebelum menyelesaikan pekerjaan.
+- Portal warga mobile-first: uji di lebar 390px; kolom isian minimal 16px agar HP tidak zoom.
+- Jangan pakai atribut Alpine `@error=` di Blade (bentrok dengan direktif `@error`); pakai `x-on:error`.
 
 ## Perintah umum
 

@@ -25,9 +25,9 @@
         ]],
     ];
 @endphp
-<x-layouts.base :title="$title" class="min-h-screen bg-slate-100 font-sans text-slate-900 antialiased">
+<x-layouts.base :title="$title" class="min-h-screen bg-page font-sans text-slate-900 antialiased">
     <div x-data="{ open: false }" class="lg:flex">
-        <aside :class="open ? 'translate-x-0' : '-translate-x-full'" class="fixed inset-y-0 left-0 z-40 w-64 transform overflow-y-auto bg-brand-900 text-brand-50 transition lg:sticky lg:top-0 lg:h-screen lg:shrink-0 lg:translate-x-0">
+        <aside :class="open ? 'translate-x-0' : '-translate-x-full'" class="fixed inset-y-0 left-0 z-40 w-64 transform overflow-y-auto bg-gradient-to-b from-brand-900 to-brand-800 text-brand-50 transition lg:sticky lg:top-0 lg:h-screen lg:shrink-0 lg:translate-x-0">
             <div class="flex items-center gap-3 border-b border-white/10 px-5 py-4">
                 <span class="flex size-9 items-center justify-center rounded-lg bg-white/15 text-lg font-bold">✉</span>
                 <div class="leading-tight">

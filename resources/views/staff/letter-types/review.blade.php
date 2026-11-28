@@ -49,8 +49,7 @@
         </section>
         <section class="card p-5">
             <h2 class="font-semibold">Pratinjau dengan data contoh</h2>
-            <img src="{{ route('staff.letter-types.review-preview', $type) }}" alt="Pratinjau" class="mt-3 w-full rounded-lg border border-slate-200">
-            <p class="mt-2 text-xs text-slate-500">Memuat pratinjau dapat memerlukan beberapa detik.</p>
+            <div class="mt-3"><x-letter-preview :src="route('staff.letter-types.review-preview', $type)" :staff="true" /></div>
         </section>
     </div>
 </x-layouts.staff>

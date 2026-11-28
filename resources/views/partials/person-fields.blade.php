@@ -12,7 +12,7 @@
         <input id="name" name="name" value="{{ $val('name') }}" {{ $model('name') }} class="input {{ $lockIdentity ? 'bg-slate-100' : '' }}" @readonly($lockIdentity) required>
     </x-field>
     <x-field label="NIK" name="nik" required>
-        <input id="nik" name="nik" value="{{ $val('nik') }}" {{ $model('nik') }} class="input {{ $lockIdentity ? 'bg-slate-100' : '' }}" inputmode="numeric" maxlength="16" @readonly($lockIdentity) required>
+        <input id="nik" name="nik" value="{{ $val('nik') }}" {{ $model('nik') }} class="input {{ $lockIdentity ? 'bg-slate-100' : '' }}" inputmode="numeric" maxlength="16" pattern="\d{16}" data-pattern-message="NIK harus 16 digit angka." @readonly($lockIdentity) required>
     </x-field>
     <x-field label="Kewarganegaraan" name="nationality" required>
         <select id="nationality" name="nationality" {{ $model('nationality') }} class="input" required>

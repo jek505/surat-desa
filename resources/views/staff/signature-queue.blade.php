@@ -36,7 +36,7 @@
     <section class="mt-6 card">
         <div class="border-b border-slate-200 px-5 py-4">
             <h2 class="font-semibold">Siap diambil ({{ $ready->count() }})</h2>
-            <p class="text-sm text-slate-500">Cari berdasarkan kode pengajuan yang disebut warga, lalu buka detail untuk mencatat penyerahan.</p>
+            <p class="text-sm text-slate-500">Tekan <strong>Kabari</strong> untuk mengirim pesan WhatsApp bahwa surat siap diambil. Saat warga datang, cocokkan kode pengajuan lalu catat penyerahan.</p>
         </div>
         <div class="overflow-x-auto">
             <table class="table-base">
@@ -48,7 +48,12 @@
                             <td class="font-mono text-xs">{{ $r->letter?->number }}</td>
                             <td>{{ $r->letterType->name }}</td>
                             <td class="font-medium">{{ $r->subject_name }}</td>
-                            <td><a href="{{ route('staff.requests.show', $r) }}" class="btn-secondary btn-sm">Serahkan</a></td>
+                            <td class="whitespace-nowrap text-right">
+                                @if ($r->user)
+                                    <a href="{{ $r->whatsappUrl() }}" target="_blank" rel="noopener" class="btn btn-sm bg-[#25D366] text-white hover:bg-[#1ebe5a]"><x-icon-wa /> Kabari</a>
+                                @endif
+                                <a href="{{ route('staff.requests.show', $r) }}" class="btn-secondary btn-sm">Serahkan</a>
+                            </td>
                         </tr>
                     @empty
                         <tr><td colspan="5"><x-empty>Belum ada surat yang siap diambil.</x-empty></td></tr>

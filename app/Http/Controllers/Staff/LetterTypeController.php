@@ -14,6 +14,7 @@ use App\Services\PlaceholderCatalog;
 use App\Services\TemplateService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -135,16 +136,15 @@ class LetterTypeController extends Controller
         return view('staff.letter-types.review', ['type' => $letterType, 'draft' => $draft]);
     }
 
-    public function reviewPreview(Request $request, LetterType $letterType, DocumentRenderer $renderer): BinaryFileResponse
+    public function reviewPreview(Request $request, LetterType $letterType, DocumentRenderer $renderer): BinaryFileResponse|Response
     {
         $draft = $request->session()->get('template_draft.'.$letterType->id);
         abort_unless($draft, 404);
 
         $version = new LetterTypeVersion(['file_path' => $draft['path']]);
         $values = $renderer->sampleValues($letterType, $draft['report']['custom']);
-        $png = $renderer->convert($renderer->docx($version, $values), 'png');
 
-        return response()->file($png, ['Content-Type' => 'image/png', 'Cache-Control' => 'no-store'])->deleteFileAfterSend();
+        return $this->imageResponse(fn () => $renderer->convert($renderer->docx($version, $values), 'png'));
     }
 
     /** Langkah 3: terbitkan sebagai versi baru. */
@@ -175,12 +175,23 @@ class LetterTypeController extends Controller
         return redirect()->route('staff.letter-types.edit', $letterType);
     }
 
-    public function preview(LetterType $letterType, DocumentRenderer $renderer): BinaryFileResponse
+    public function preview(LetterType $letterType, DocumentRenderer $renderer): BinaryFileResponse|Response
     {
         $version = $letterType->currentVersion;
         abort_unless($version, 404);
 
-        $png = $renderer->convert($renderer->docx($version, $renderer->sampleValues($letterType->load('fields'))), 'png');
+        return $this->imageResponse(fn () => $renderer->convert($renderer->docx($version, $renderer->sampleValues($letterType->load('fields'))), 'png'));
+    }
+
+    private function imageResponse(callable $make): BinaryFileResponse|Response
+    {
+        try {
+            $png = $make();
+        } catch (RuntimeException $e) {
+            report($e);
+
+            return response($e->getMessage(), 503);
+        }
 
         return response()->file($png, ['Content-Type' => 'image/png', 'Cache-Control' => 'no-store'])->deleteFileAfterSend();
     }

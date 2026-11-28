@@ -9,6 +9,7 @@ use App\Models\LetterTypeVersion;
 use App\Models\Setting;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use RuntimeException;
 use Symfony\Component\Process\Process;
@@ -110,11 +111,12 @@ class DocumentRenderer
     {
         $dir = dirname($source);
         $profile = $this->tempDir('lo-profile');
+        $output = $dir.DIRECTORY_SEPARATOR.pathinfo($source, PATHINFO_FILENAME).'.'.$format;
 
         $process = new Process([
-            config('suratdesa.soffice'),
+            self::binary(),
             '-env:UserInstallation='.$this->fileUri($profile),
-            '--headless', '--norestore', '--nolockcheck',
+            '--headless', '--norestore', '--nolockcheck', '--nodefault', '--nologo',
             '--convert-to', $format,
             '--outdir', $dir,
             $source,
@@ -123,18 +125,61 @@ class DocumentRenderer
 
         try {
             $process->run();
+
+            // Di Windows, soffice.exe kadang selesai sebelum file hasil ditulis.
+            $deadline = microtime(true) + 15;
+            while (! is_file($output) && microtime(true) < $deadline) {
+                usleep(250_000);
+            }
+        } catch (\Throwable $e) {
+            Log::error('Konversi LibreOffice gagal dijalankan', ['binary' => self::binary(), 'error' => $e->getMessage()]);
+            throw new RuntimeException('LibreOffice tidak dapat dijalankan. Periksa LIBREOFFICE_PATH di file .env. ('.$e->getMessage().')');
         } finally {
             File::deleteDirectory($profile);
         }
 
-        $output = $dir.DIRECTORY_SEPARATOR.pathinfo($source, PATHINFO_FILENAME).'.'.$format;
         if (! is_file($output)) {
-            throw new RuntimeException('Konversi dokumen gagal. Pastikan LibreOffice terpasang dan LIBREOFFICE_PATH benar. '.trim($process->getErrorOutput()));
+            Log::error('Konversi LibreOffice tidak menghasilkan file', [
+                'binary' => self::binary(),
+                'exit' => $process->getExitCode(),
+                'stdout' => $process->getOutput(),
+                'stderr' => $process->getErrorOutput(),
+            ]);
+
+            throw new RuntimeException('Konversi dokumen gagal. Pastikan LibreOffice terpasang dan LIBREOFFICE_PATH di .env benar. '.trim($process->getErrorOutput()));
         }
 
         @unlink($source);
 
         return $output;
+    }
+
+    /**
+     * Lokasi LibreOffice. Bila LIBREOFFICE_PATH tidak diisi di Windows,
+     * cari di folder instalasi bawaan. Di Windows dipakai soffice.com
+     * (versi konsol) karena menunggu konversi selesai.
+     */
+    public static function binary(): string
+    {
+        $configured = (string) config('suratdesa.soffice');
+
+        if (PHP_OS_FAMILY !== 'Windows') {
+            return $configured;
+        }
+
+        if (in_array(strtolower($configured), ['', 'soffice', 'soffice.exe'], true)) {
+            foreach ([getenv('ProgramFiles'), getenv('ProgramFiles(x86)'), 'C:\Program Files', 'C:\Program Files (x86)'] as $base) {
+                if ($base && is_file($candidate = $base.'\LibreOffice\program\soffice.com')) {
+                    return $candidate;
+                }
+            }
+
+            return $configured ?: 'soffice';
+        }
+
+        $console = preg_replace('/soffice\.exe$/i', 'soffice.com', $configured);
+
+        return is_file($console) ? $console : $configured;
     }
 
     private function watermark(string $png): void
@@ -149,10 +194,15 @@ class DocumentRenderer
         $height = imagesy($image);
         $color = imagecolorallocatealpha($image, 220, 38, 38, 85);
         $size = max(14, (int) ($width / 22));
-        $text = 'DRAFT – BELUM SAH';
+        $text = 'DRAFT - BELUM SAH';
 
         for ($y = (int) ($height * 0.15); $y < $height; $y += (int) ($height / 4)) {
-            imagettftext($image, $size, 30, (int) ($width * 0.12), $y, $color, $font, $text);
+            if (function_exists('imagettftext')) {
+                imagettftext($image, $size, 30, (int) ($width * 0.12), $y, $color, $font, $text);
+            } else {
+                // GD tanpa FreeType: pakai huruf bawaan.
+                imagestring($image, 5, (int) ($width * 0.3), $y, $text, $color);
+            }
         }
 
         imagepng($image, $png);
