@@ -1,31 +1,36 @@
 <x-layouts.app title="Data diri & keluarga">
-    <div class="flex flex-wrap items-center justify-between gap-3">
+    <div class="flex items-end justify-between gap-3">
         <div>
-            <h1 class="text-2xl font-bold">Data diri & keluarga</h1>
-            <p class="text-sm text-slate-600">Data ini dipakai untuk mengisi form pengajuan secara otomatis.</p>
+            <h1 class="text-xl font-bold">Data diri & keluarga</h1>
+            <p class="mt-1 text-sm text-slate-500">Dipakai untuk mengisi form pengajuan otomatis.</p>
         </div>
-        <a href="{{ route('citizen.persons.create') }}" class="btn-primary">+ Tambah orang</a>
+        <a href="{{ route('citizen.persons.create') }}" class="btn-primary hidden sm:inline-flex"><x-icon name="plus" class="size-4" /> Tambah</a>
     </div>
-    <div class="mt-6 space-y-3">
+    <div class="mt-4 space-y-2.5">
         @foreach ($persons as $p)
-            <div class="card flex flex-wrap items-center justify-between gap-3 p-4">
-                <div>
-                    <p class="font-semibold">{{ $p->name }} <span class="ml-1 rounded-full bg-slate-100 px-2 py-0.5 text-xs font-normal text-slate-600">{{ $p->relationship->label() }}</span></p>
-                    <p class="text-sm text-slate-500">NIK {{ $p->maskedNik() }}</p>
-                    @unless ($p->isComplete())
-                        <p class="mt-1 text-xs text-amber-700">Data belum lengkap. Lengkapi agar form terisi otomatis.</p>
-                    @endunless
+            @php $self = $p->relationship === \App\Enums\Relationship::Self; @endphp
+            <div class="card p-4">
+                <div class="flex items-center gap-3">
+                    <span class="flex size-11 shrink-0 items-center justify-center rounded-full {{ $self ? 'bg-brand-100 text-brand-800' : 'bg-slate-100 text-slate-600' }} font-semibold">{{ mb_substr($p->name, 0, 1) }}</span>
+                    <div class="min-w-0 flex-1">
+                        <p class="truncate font-semibold">{{ $p->name }}</p>
+                        <p class="text-xs text-slate-500">{{ $p->relationship->label() }} · NIK {{ $p->maskedNik() }}</p>
+                    </div>
                 </div>
-                <div class="flex gap-2">
-                    <a href="{{ route('citizen.persons.edit', $p) }}" class="btn-secondary btn-sm">Ubah</a>
-                    @if ($p->relationship !== \App\Enums\Relationship::Self)
+                @unless ($p->isComplete())
+                    <p class="mt-3 flex items-center gap-2 rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-800"><x-icon name="alert" class="size-4" /> Data belum lengkap. Lengkapi agar form terisi otomatis.</p>
+                @endunless
+                <div class="mt-3 grid grid-cols-2 gap-2 {{ $self ? 'grid-cols-1' : '' }}">
+                    <a href="{{ route('citizen.persons.edit', $p) }}" class="btn-secondary btn-sm"><x-icon name="edit" class="size-4" /> {{ $p->isComplete() ? 'Ubah' : 'Lengkapi' }}</a>
+                    @unless ($self)
                         <form method="POST" action="{{ route('citizen.persons.destroy', $p) }}" onsubmit="return confirm('Hapus data {{ $p->name }}?')">
                             @csrf @method('DELETE')
-                            <button class="btn-secondary btn-sm text-red-700">Hapus</button>
+                            <button class="btn-secondary btn-sm w-full text-red-700"><x-icon name="trash" class="size-4" /> Hapus</button>
                         </form>
-                    @endif
+                    @endunless
                 </div>
             </div>
         @endforeach
     </div>
+    <a href="{{ route('citizen.persons.create') }}" class="btn-primary mt-4 w-full sm:hidden"><x-icon name="plus" class="size-4" /> Tambah anggota keluarga</a>
 </x-layouts.app>

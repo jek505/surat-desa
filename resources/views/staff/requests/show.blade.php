@@ -91,14 +91,9 @@
             </section>
 
             @unless ($r->isPurged() || in_array($s, [RequestStatus::Rejected, RequestStatus::Cancelled, RequestStatus::Expired], true))
-                <section class="card p-5" x-data="{ show: false }">
-                    <div class="flex items-center justify-between">
-                        <h3 class="font-semibold">Pratinjau surat</h3>
-                        <button type="button" @click="show = true" x-show="! show" class="btn-secondary btn-sm">Tampilkan</button>
-                    </div>
-                    <template x-if="show">
-                        <img src="{{ route('staff.requests.preview', $r) }}" alt="Pratinjau" class="mt-4 w-full rounded-lg border border-slate-200">
-                    </template>
+                <section class="card p-5">
+                    <h3 class="mb-3 font-semibold">Pratinjau surat</h3>
+                    <x-letter-preview :src="route('staff.requests.preview', $r)" :staff="true" />
                 </section>
             @endunless
         </div>
@@ -110,7 +105,13 @@
                     <p class="mt-2 text-sm"><a href="{{ $canManage ? route('staff.citizens.show', $r->user) : '#' }}" class="link">{{ $r->user->name }}</a></p>
                     <p class="text-sm text-slate-600">Hubungan: {{ $r->relationship->label() }}</p>
                     <p class="text-sm text-slate-600">WA: {{ \App\Support\Phone::display($r->user->phone) }}</p>
-                    <a href="{{ $r->user->whatsappUrl('Halo '.$r->user->name.', terkait pengajuan surat '.$r->code.' di '.\App\Models\Setting::get('village_name').': ') }}" target="_blank" rel="noopener" class="btn-secondary btn-sm mt-3">Hubungi via WA</a>
+                    @php $notify = in_array($s, [RequestStatus::Ready, RequestStatus::Completed, RequestStatus::NeedsRevision, RequestStatus::Rejected], true); @endphp
+                    <a href="{{ $r->whatsappUrl() }}" target="_blank" rel="noopener" class="{{ $notify ? 'btn bg-[#25D366] text-white hover:bg-[#1ebe5a]' : 'btn-secondary' }} mt-3 w-full">
+                        <x-icon-wa class="size-4" /> {{ $r->whatsappLabel() }}
+                    </a>
+                    @if ($notify)
+                        <p class="mt-2 text-xs text-slate-500">Membuka WhatsApp dengan pesan yang sudah terisi. Anda bisa mengubahnya sebelum mengirim.</p>
+                    @endif
                 @else
                     <p class="mt-2 text-sm text-slate-600">Pengajuan offline, dibuat oleh {{ $r->creator?->name }}.</p>
                 @endif
@@ -124,22 +125,24 @@
                         @csrf
                         <button class="btn-primary w-full">Setujui & beri nomor</button>
                     </form>
-                    <details class="rounded-lg border border-amber-200 bg-amber-50 p-3">
+                    <details class="rounded-lg border border-amber-200 bg-amber-50 p-3" @if ($errors->has('note')) open @endif>
                         <summary class="cursor-pointer text-sm font-semibold text-amber-900">Kembalikan untuk perbaikan</summary>
                         <form method="POST" action="{{ route('staff.requests.revision', $r) }}" class="mt-3 space-y-2">
                             @csrf
-                            <textarea name="note" rows="3" class="input" placeholder="Contoh: NIK kurang satu angka, mohon diperiksa." required></textarea>
+                            <textarea name="note" rows="3" class="input" placeholder="Contoh: NIK kurang satu angka, mohon diperiksa." required data-required-message="Catatan perbaikan wajib diisi agar warga tahu apa yang harus diperbaiki.">{{ old('note') }}</textarea>
+                            @error('note')<p class="text-xs text-red-600">{{ $message }}</p>@enderror
                             <button class="btn-warning btn-sm w-full">Kirim ke warga</button>
                         </form>
                     </details>
                 @endif
 
                 @if (in_array($s, [RequestStatus::Submitted, RequestStatus::NeedsRevision], true) && $canManage)
-                    <details class="rounded-lg border border-red-200 bg-red-50 p-3">
+                    <details class="rounded-lg border border-red-200 bg-red-50 p-3" @if ($errors->has('reason')) open @endif>
                         <summary class="cursor-pointer text-sm font-semibold text-red-800">Tolak pengajuan</summary>
                         <form method="POST" action="{{ route('staff.requests.reject', $r) }}" class="mt-3 space-y-2">
                             @csrf
-                            <textarea name="reason" rows="3" class="input" placeholder="Alasan penolakan" required></textarea>
+                            <textarea name="reason" rows="3" class="input" placeholder="Alasan penolakan" required data-required-message="Alasan penolakan wajib diisi.">{{ old('reason') }}</textarea>
+                            @error('reason')<p class="text-xs text-red-600">{{ $message }}</p>@enderror
                             <button class="btn-danger btn-sm w-full">Tolak</button>
                         </form>
                     </details>
@@ -164,7 +167,7 @@
                     <form method="POST" action="{{ route('staff.requests.handover', $r) }}" class="space-y-2 rounded-lg border border-green-200 bg-green-50 p-3">
                         @csrf
                         <label class="text-sm font-semibold text-green-900" for="recipient">Serahkan surat</label>
-                        <input id="recipient" name="recipient" class="input" value="{{ $r->subject_name }}" placeholder="Nama penerima" required>
+                        <input id="recipient" name="recipient" class="input" value="{{ $r->subject_name }}" placeholder="Nama penerima" required data-required-message="Nama penerima wajib diisi.">
                         <p class="text-xs text-green-900">Ubah nama bila surat diambil oleh anggota keluarga.</p>
                         <button class="btn-primary btn-sm w-full">Catat penyerahan</button>
                     </form>
@@ -175,7 +178,7 @@
                         <summary class="cursor-pointer text-sm font-semibold text-red-700">Batalkan surat bernomor</summary>
                         <form method="POST" action="{{ route('staff.requests.cancel-letter', $r) }}" class="mt-3 space-y-2" onsubmit="return confirm('Nomor surat tidak akan dipakai ulang. Lanjutkan?')">
                             @csrf
-                            <textarea name="reason" rows="2" class="input" placeholder="Alasan, misalnya salah data setelah ditandatangani" required></textarea>
+                            <textarea name="reason" rows="2" class="input" placeholder="Alasan, misalnya salah data setelah ditandatangani" required data-required-message="Alasan pembatalan wajib diisi."></textarea>
                             <button class="btn-danger btn-sm w-full">Batalkan surat</button>
                         </form>
                     </details>

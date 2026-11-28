@@ -98,6 +98,44 @@ class LetterRequest extends Model
         return $this->data_purged_at !== null;
     }
 
+    /** Tautan WhatsApp ke pemilik akun dengan pesan sesuai status. */
+    public function whatsappUrl(): ?string
+    {
+        if (! $this->user) {
+            return null;
+        }
+
+        $village = Setting::get('village_name');
+        $type = $this->letterType->name;
+        $who = "surat {$type} atas nama {$this->subject_name} (kode {$this->code})";
+
+        $message = match ($this->status) {
+            RequestStatus::Ready => "Halo {$this->user->name}, {$who} sudah selesai dan siap diambil di kantor {$village}. "
+                .'Jam layanan: '.Setting::get('service_hours').'. Sebutkan kode pengajuan kepada petugas. Terima kasih.',
+            RequestStatus::Completed => "Halo {$this->user->name}, {$who} sudah diserahkan"
+                .($this->letter?->recipient_name ? " kepada {$this->letter->recipient_name}" : '')
+                .". Terima kasih telah menggunakan layanan surat {$village}.",
+            RequestStatus::NeedsRevision => "Halo {$this->user->name}, {$who} perlu diperbaiki: {$this->revision_note}. "
+                .'Silakan buka menu pengajuan di aplikasi layanan surat untuk memperbaikinya.',
+            RequestStatus::Rejected => "Halo {$this->user->name}, mohon maaf {$who} tidak dapat diproses. Alasan: {$this->rejection_reason}.",
+            default => "Halo {$this->user->name}, kami dari kantor {$village} terkait {$who}.",
+        };
+
+        return $this->user->whatsappUrl($message);
+    }
+
+    /** Label tombol WhatsApp sesuai status. */
+    public function whatsappLabel(): string
+    {
+        return match ($this->status) {
+            RequestStatus::Ready => 'Kabari: surat siap diambil',
+            RequestStatus::Completed => 'Kabari: surat sudah diserahkan',
+            RequestStatus::NeedsRevision => 'Kabari: perlu perbaikan',
+            RequestStatus::Rejected => 'Kabari: pengajuan ditolak',
+            default => 'Hubungi via WA',
+        };
+    }
+
     public static function generateCode(): string
     {
         do {

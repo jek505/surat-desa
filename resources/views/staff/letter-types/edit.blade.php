@@ -107,13 +107,12 @@
         </div>
 
         <aside>
-            <section class="card sticky top-20 p-5" x-data="{ show: false }">
-                <h2 class="font-semibold">Pratinjau dengan data contoh</h2>
+            <section class="card sticky top-20 p-5">
+                <h2 class="mb-3 font-semibold">Pratinjau dengan data contoh</h2>
                 @if ($type->currentVersion)
-                    <button type="button" @click="show = true" x-show="! show" class="btn-secondary mt-3 w-full">Tampilkan pratinjau</button>
-                    <template x-if="show"><img src="{{ route('staff.letter-types.preview', $type) }}" alt="Pratinjau template" class="mt-3 w-full rounded-lg border border-slate-200"></template>
+                    <x-letter-preview :src="route('staff.letter-types.preview', $type)" :staff="true" />
                 @else
-                    <p class="mt-2 text-sm text-slate-500">Unggah template untuk melihat pratinjau.</p>
+                    <p class="text-sm text-slate-500">Unggah template untuk melihat pratinjau.</p>
                 @endif
             </section>
         </aside>

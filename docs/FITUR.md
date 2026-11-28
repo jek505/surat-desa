@@ -105,8 +105,7 @@ Rancangan: `docs/Rancangan_Sistem_Surat_Desa_Otomatis_v3.1.docx`
 
 - [~] Rekap bulanan/tahunan, ekspor Excel/PDF
   - Sudah: buku agenda dengan filter tanggal + ekspor CSV (dibuka di Excel). Belum: ekspor PDF
-- [~] Dashboard statistik (per jenis, per bulan, rata-rata lama proses)
-  - Sudah: jumlah surat per jenis tahun ini dan total bulan ini. Belum: rata-rata lama proses
+- [x] Dashboard statistik (per jenis, per bulan, rata-rata lama proses): grafik garis 12 bulan, batang per jenis, KPI, tabel alternatif
 - [ ] Survei kepuasan masyarakat (IKM)
 - [ ] Backup otomatis (spatie/laravel-backup)
 
@@ -123,5 +122,6 @@ Rancangan: `docs/Rancangan_Sistem_Surat_Desa_Otomatis_v3.1.docx`
 
 ## Log perubahan
 
+- 2026-11-29 · Revisi: portal warga mobile-first (menu bawah, kartu pilihan, tombol kirim tetap di bawah, halaman Akun), pratinjau lebih tahan error + perintah `suratdesa:cek-libreoffice`, baris daftar pengajuan bisa diklik, tombol WA "siap diambil"/"sudah diserahkan", pesan validasi bahasa Indonesia (server + browser), grafik dasbor Chart.js. 70 test lulus.
 - 2026-11-28 · MVP + sebagian besar Tahap 2 selesai: akun warga, pengajuan, verifikasi, penomoran, cetak PDF/Word, antrean TTD, penyerahan, buku agenda, template & kode isian, pengaturan, tugas terjadwal, cek keaslian. 63 test Pest lulus. Belum dicoba di laptop (perlu LibreOffice + MySQL).
 - 2026-11-25 · Checklist dibuat dari rancangan v3.1. Project masih instalasi baru Laravel 13.

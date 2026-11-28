@@ -3,6 +3,15 @@
 Setiap keputusan penting dicatat di sini beserta tanggal dan alasannya.
 Keputusan terbaru di paling atas.
 
+## 2026-11-29 · Revisi tampilan & dasbor
+
+| Topik | Keputusan | Alasan |
+|---|---|---|
+| Portal warga | Mobile-first: menu bawah 4 tab, kolom isian 16px, kartu pilihan | Warga desa mayoritas memakai HP |
+| Grafik dasbor | Chart.js: garis (tren 12 bulan, 2 seri biru/oranye putus-putus), batang horizontal (per jenis, satu warna) + tabel | Tren waktu = garis; perbandingan kategori = batang terurut; tabel untuk aksesibilitas |
+| Bahasa | Aplikasi dipaksa locale `id` di AppServiceProvider, terjemahan di `lang/id` | Pesan validasi selalu bahasa Indonesia apa pun isi `.env` |
+| Kabar ke warga | Tombol WA dengan pesan terisi sesuai status (siap diambil, diserahkan, perbaikan, ditolak) | Tanpa biaya gateway; petugas tetap bisa mengubah pesan |
+
 ## 2026-11-28 · Implementasi MVP
 
 | Topik | Keputusan | Alasan |

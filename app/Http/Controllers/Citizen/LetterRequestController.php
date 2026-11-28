@@ -14,6 +14,7 @@ use App\Services\RequestWorkflow;
 use App\Support\LetterForm;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 use InvalidArgumentException;
@@ -83,14 +84,20 @@ class LetterRequestController extends Controller
         return view('citizen.requests.show', ['letterRequest' => $letterRequest]);
     }
 
-    public function preview(Request $request, LetterRequest $letterRequest, DocumentRenderer $renderer): BinaryFileResponse
+    public function preview(Request $request, LetterRequest $letterRequest, DocumentRenderer $renderer): BinaryFileResponse|Response
     {
         $this->authorizeOwner($request, $letterRequest);
         abort_if($letterRequest->isPurged(), 404);
 
         $version = $letterRequest->version ?? $letterRequest->letterType->currentVersion;
         // Pratinjau warga tidak pernah menampilkan nomor surat.
-        $png = $renderer->previewImage($version, $renderer->values($letterRequest));
+        try {
+            $png = $renderer->previewImage($version, $renderer->values($letterRequest));
+        } catch (\RuntimeException $e) {
+            report($e);
+
+            return response('Pratinjau belum dapat dibuat.', 503);
+        }
 
         return response()->file($png, [
             'Content-Type' => 'image/png',
