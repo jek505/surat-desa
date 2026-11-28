@@ -1,16 +1,12 @@
 <?php
 
-namespace Tests\Unit;
+use App\Support\Nik;
+use App\Support\Phone;
 
-use PHPUnit\Framework\TestCase;
+it('menormalkan nomor WhatsApp', function (string $input) {
+    expect(Phone::normalize($input))->toBe('6281234567890');
+})->with(['081234567890', '+62 812-3456-7890', '6281234567890', '81234567890']);
 
-class ExampleTest extends TestCase
-{
-    /**
-     * A basic test example.
-     */
-    public function test_that_true_is_true(): void
-    {
-        $this->assertTrue(true);
-    }
-}
+it('menyamarkan NIK', function () {
+    expect(Nik::mask('1208010101900001'))->toBe('1208xxxxxxxx0001');
+});

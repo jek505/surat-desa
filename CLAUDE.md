@@ -23,15 +23,27 @@ Rancangan lengkap: `docs/Rancangan_Sistem_Surat_Desa_Otomatis_v3.1.docx`
 
 ## Stack
 
-- Laravel 13, PHP 8.3+, MySQL/MariaDB (SQLite untuk development)
-- Panel admin/operator: Filament
-- Portal warga: Blade + Livewire + Tailwind CSS 4, mobile-first
-- Template surat: phpoffice/phpword (TemplateProcessor), kode isian `{{nama}}`
-  (atur `setMacroOpeningChars('{{')` dan `setMacroClosingChars('}}')`)
-- PDF: LibreOffice headless lewat queue (1 worker)
-- Role: spatie/laravel-permission; log: spatie/laravel-activitylog;
-  backup: spatie/laravel-backup; ekspor: maatwebsite/excel
-- Testing: Pest 4
+- Laravel 13, PHP 8.3+, MySQL/MariaDB (SQLite untuk test)
+- Panel petugas dan portal warga: Blade + Tailwind CSS 4 + Alpine.js (tanpa Filament)
+- Template surat: `App\Services\DocxTemplate` (pengisi kode isian `{{nama}}` buatan
+  sendiri berbasis ZipArchive + DOM, menyatukan kode yang terpecah oleh format Word)
+- PDF & pratinjau: LibreOffice headless dipanggil langsung (`App\Services\DocumentRenderer`),
+  lokasi diatur `LIBREOFFICE_PATH` di `.env`. Pratinjau warga = PNG halaman 1 + watermark
+- Peran: kolom `role` + middleware `role:` (tanpa spatie/permission)
+- Log aktivitas: tabel `activity_logs` + `App\Services\ActivityLogger`
+- Ekspor buku agenda: CSV (bisa dibuka Excel)
+- Tugas terjadwal: `php artisan suratdesa:perawatan` (dijadwalkan tiap jam)
+- Testing: Pest 4 (`tests/Feature`, `tests/Unit`)
+
+## Struktur penting
+
+- `app/Services/RequestWorkflow.php` — semua perpindahan status pengajuan
+- `app/Services/LetterNumberService.php` — penomoran (pola & mode counter dari pengaturan)
+- `app/Services/RetentionService.php` — kedaluwarsa, hapus berkas, hapus data
+- `app/Services/TemplateService.php` + `PlaceholderCatalog.php` — unggah & cek template
+- `app/Models/Setting.php` — pengaturan desa (nilai bawaan di `Setting::DEFAULTS`)
+- `database/seeders/templates/*.docx` — 6 template contoh
+- `routes/web.php` — publik, warga (`/beranda`, `/ajukan`), petugas (`/admin`)
 
 ## Aturan bisnis penting (jangan dilanggar)
 
@@ -72,7 +84,7 @@ Rancangan lengkap: `docs/Rancangan_Sistem_Surat_Desa_Otomatis_v3.1.docx`
   Indonesia yang sederhana.
 - Status memakai PHP enum (`app/Enums`), bukan string lepas.
 - Logika bisnis di Service/Action class (`app/Services`), bukan di
-  controller atau komponen Filament.
+  controller.
 - Setiap fitur disertai test Pest (Feature test minimal untuk alur utama).
 - Timezone `Asia/Jakarta`, locale `id`.
 - Jalankan `vendor/bin/pint` sebelum menyelesaikan pekerjaan.
@@ -81,6 +93,9 @@ Rancangan lengkap: `docs/Rancangan_Sistem_Surat_Desa_Otomatis_v3.1.docx`
 
 ```
 composer dev          # server + queue + vite
+php artisan migrate --seed            # buat tabel + data awal
+php artisan suratdesa:perawatan       # jalankan tugas terjadwal manual
+php artisan schedule:work             # jalankan penjadwal saat development
 php artisan test      # jalankan test
 vendor/bin/pint       # rapikan kode
 ```

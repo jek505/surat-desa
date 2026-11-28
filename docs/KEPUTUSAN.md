@@ -3,6 +3,18 @@
 Setiap keputusan penting dicatat di sini beserta tanggal dan alasannya.
 Keputusan terbaru di paling atas.
 
+## 2026-11-28 · Implementasi MVP
+
+| Topik | Keputusan | Alasan |
+|---|---|---|
+| Panel admin | Blade + Tailwind + Alpine buatan sendiri, bukan Filament | Tanpa ketergantungan paket besar; tampilan seragam dengan portal warga |
+| Peran & log | Kolom `role` + middleware, tabel `activity_logs` sendiri | Kebutuhan sederhana, 4 peran tetap |
+| Template Word | `DocxTemplate` buatan sendiri, bukan PhpWord | Bisa menyatukan kode isian yang terpecah format Word; tanpa paket tambahan |
+| Konversi PDF | LibreOffice dipanggil langsung, tanpa queue | Lebih sederhana untuk desa; tiap konversi memakai profil terpisah agar aman dijalankan bersamaan |
+| Pratinjau warga | Gambar PNG halaman 1 + watermark | Tidak bisa diunduh sebagai PDF; surat desa umumnya 1 halaman |
+| Ekspor agenda | CSV (dibuka di Excel) | Tanpa paket maatwebsite/excel |
+| Data surat setelah selesai | Penolakan/kedaluwarsa/pembatalan juga dihapus 7 hari kemudian | Privasi; buku agenda tetap |
+
 ## 2026-11-25 · Rancangan v3.1
 
 | Topik | Keputusan | Alasan |

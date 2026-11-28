@@ -2,8 +2,37 @@
 
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
 @source '../../storage/framework/views/*.php';
+@source '../views';
+@source '../../app';
+@source inline("bg-{amber,green,red}-50 text-{amber,green,red}-700");
 
 @theme {
     --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
         'Segoe UI Symbol', 'Noto Color Emoji';
+    --color-brand-50: #eef7f1;
+    --color-brand-100: #d5ecdc;
+    --color-brand-200: #aed9be;
+    --color-brand-500: #2f8a55;
+    --color-brand-600: #237046;
+    --color-brand-700: #1c5a39;
+    --color-brand-800: #17472e;
+    --color-brand-900: #123824;
 }
+
+@utility btn { @apply inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-sm font-semibold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-offset-2 disabled:opacity-50; }
+@utility btn-primary { @apply btn bg-brand-600 text-white hover:bg-brand-700; }
+@utility btn-secondary { @apply btn border border-slate-300 bg-white text-slate-700 hover:bg-slate-50; }
+@utility btn-danger { @apply btn bg-red-600 text-white hover:bg-red-700; }
+@utility btn-warning { @apply btn bg-amber-500 text-white hover:bg-amber-600; }
+@utility btn-sm { @apply px-3! py-1.5! text-xs!; }
+@utility card { @apply rounded-xl border border-slate-200 bg-white shadow-sm; }
+@utility label { @apply mb-1 block text-sm font-medium text-slate-700; }
+@utility input { @apply block w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 shadow-sm placeholder:text-slate-400 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/30 focus:outline-none; }
+@utility table-base {
+    @apply min-w-full divide-y divide-slate-200 text-sm;
+    & th { @apply bg-slate-50 px-4 py-3 text-left text-xs font-semibold tracking-wide text-slate-500 uppercase; }
+    & td { @apply px-4 py-3 align-top text-slate-700; }
+}
+@utility link { @apply font-medium text-brand-700 hover:text-brand-800 hover:underline; }
+
+[x-cloak] { display: none !important; }
