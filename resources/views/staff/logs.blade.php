@@ -3,13 +3,13 @@
     <div class="mt-4 card overflow-x-auto">
         <table class="table-base">
             <thead><tr><th>Waktu</th><th>Pengguna</th><th>Aktivitas</th><th>IP</th></tr></thead>
-            <tbody class="divide-y divide-slate-100">
+            <tbody class="divide-y divide-line">
                 @foreach ($logs as $log)
                     <tr>
                         <td class="whitespace-nowrap text-xs">{{ $log->created_at->format('d/m/Y H:i:s') }}</td>
                         <td>{{ $log->user?->name ?? 'Sistem' }}</td>
-                        <td>{{ $log->description }} @if ($log->properties)<span class="text-xs text-slate-500">{{ json_encode($log->properties, JSON_UNESCAPED_UNICODE) }}</span>@endif</td>
-                        <td class="text-xs text-slate-500">{{ $log->ip }}</td>
+                        <td>{{ $log->description }} @if ($log->properties)<span class="text-xs text-muted">{{ json_encode($log->properties, JSON_UNESCAPED_UNICODE) }}</span>@endif</td>
+                        <td class="text-xs text-muted">{{ $log->ip }}</td>
                     </tr>
                 @endforeach
             </tbody>

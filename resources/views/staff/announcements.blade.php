@@ -1,5 +1,5 @@
 <x-layouts.staff title="Pengumuman layanan">
-    <p class="text-sm text-slate-600">Pengumuman aktif tampil di beranda warga, misalnya "Kepala Desa dinas luar, tanda tangan tertunda sampai Kamis".</p>
+    <p class="text-sm text-muted">Pengumuman aktif tampil di beranda warga, misalnya "Kepala Desa dinas luar, tanda tangan tertunda sampai Kamis".</p>
     <form method="POST" action="{{ route('staff.announcements.store') }}" class="mt-4 max-w-3xl card space-y-3 p-5">
         @csrf
         <input type="hidden" name="is_active" value="1">
@@ -13,15 +13,15 @@
             <div class="card p-4" x-data="{ edit: false }">
                 <div class="flex items-start justify-between gap-3">
                     <div>
-                        <p class="font-semibold">{{ $a->title }} @unless ($a->is_active)<span class="text-xs font-normal text-slate-500">(nonaktif)</span>@endunless</p>
-                        <p class="text-xs text-slate-500">{{ $a->created_at->locale('id')->translatedFormat('j M Y') }}{{ $a->ends_on ? ' · sampai '.$a->ends_on->locale('id')->translatedFormat('j M Y') : '' }}</p>
+                        <p class="font-semibold">{{ $a->title }} @unless ($a->is_active)<span class="text-xs font-normal text-muted">(nonaktif)</span>@endunless</p>
+                        <p class="text-xs text-muted">{{ $a->created_at->locale('id')->translatedFormat('j M Y') }}{{ $a->ends_on ? ' · sampai '.$a->ends_on->locale('id')->translatedFormat('j M Y') : '' }}</p>
                     </div>
                     <div class="flex gap-2">
                         <button type="button" @click="edit = ! edit" class="btn-secondary btn-sm">Ubah</button>
-                        <form method="POST" action="{{ route('staff.announcements.destroy', $a) }}" onsubmit="return confirm('Hapus pengumuman?')">@csrf @method('DELETE')<button class="btn-secondary btn-sm text-red-700">Hapus</button></form>
+                        <form method="POST" action="{{ route('staff.announcements.destroy', $a) }}" onsubmit="return confirm('Hapus pengumuman?')">@csrf @method('DELETE')<button class="btn-secondary btn-sm text-bahaya">Hapus</button></form>
                     </div>
                 </div>
-                <p x-show="! edit" class="mt-2 whitespace-pre-line text-sm text-slate-700">{{ $a->body }}</p>
+                <p x-show="! edit" class="mt-2 whitespace-pre-line text-sm text-ink">{{ $a->body }}</p>
                 <form x-show="edit" x-cloak method="POST" action="{{ route('staff.announcements.update', $a) }}" class="mt-3 space-y-2">
                     @csrf @method('PUT')
                     <input name="title" value="{{ $a->title }}" class="input" required>

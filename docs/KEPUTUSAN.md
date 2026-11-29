@@ -3,6 +3,69 @@
 Setiap keputusan penting dicatat di sini beserta tanggal dan alasannya.
 Keputusan terbaru di paling atas.
 
+## 2026-11-29 · Ketergantungan lingkungan (GD, LibreOffice)
+
+| Topik | Keputusan | Alasan |
+|---|---|---|
+| Ekstensi GD | Diwajibkan di `composer.json` (`ext-gd`); layanan gambar memanggil `Gd::ensure()` dan Status sistem memeriksanya | Tanpa GD, fitur foto/logo/pratinjau error 500 dan baru ketahuan saat dipakai. Lebih baik `composer install` langsung menolak dengan pesan jelas |
+| Watermark pratinjau | Bila gagal diberi watermark, pratinjau **tidak** ditampilkan (sebelumnya dilewati diam-diam) | PNG tanpa "DRAFT – BELUM SAH" bisa di-screenshot dan dipakai sebagai surat palsu |
+| Test yang butuh LibreOffice | Dilewati (skip) dengan alasan bila LibreOffice tidak ditemukan; alur lengkap diuji lewat unduhan Word | Hasil test harus mencerminkan kode, bukan apakah laptop sudah memasang program luar. Test PDF tetap berjalan di mesin yang punya LibreOffice |
+
+## 2026-11-29 · Rancangan v3.2
+
+| Topik | Keputusan | Alasan |
+|---|---|---|
+| Dokumen rancangan | `docs/Rancangan_Sistem_Surat_Desa_Otomatis_v3.2.docx` menggantikan v3.1 (v3.1 tetap disimpan) | v3.1 masih menyebut Filament, PhpWord, paket spatie, dan reset sandi tanpa verifikasi, yang tidak sesuai lagi dengan aplikasi |
+
+## 2026-11-29 · Desain ulang halaman warga & petugas (selesai)
+
+| Topik | Keputusan | Alasan |
+|---|---|---|
+| Beranda warga | Kartu "Siap diambil" paling atas dengan kode besar + tombol Salin; pengajuan perlu perbaikan berlatar kuning dan langsung membuka form perbaikan; riwayat dipisah | Warga datang ke beranda untuk satu hal: tahu apa yang harus dilakukan berikutnya |
+| Antrean TTD | Kartu bercentang (bukan tabel) + tombol tetap di bawah layar yang menyebut jumlah terpilih | Kepala Desa menandai dari HP; tabel lebar tidak terbaca di layar 390 px |
+| Tombol WhatsApp | Hijau `#1A7F45` (kontras 5,04:1) menggantikan `#25D366` (1,98:1) | Warna resmi WhatsApp terlalu terang untuk teks putih (WCAG AA butuh 4,5:1) |
+| Kata sandi | Tombol tampilkan/sembunyikan di semua kolom sandi; daftar akun menampilkan penghitung NIK `n/16` dan indikator kekuatan sandi | Mengurangi salah ketik di HP, penyebab utama gagal daftar |
+| Pagination | Tampilan sendiri (`resources/views/vendor/pagination/tailwind.blade.php`) | Bawaan Laravel memakai palet abu-abu dan mode gelap yang tidak sesuai desain |
+| Detail pengajuan petugas | Foto profil pemohon tampil di samping nama | Membantu mencocokkan orang saat penyerahan surat |
+
+## 2026-11-29 · Pemulihan akun, foto profil, hak data pribadi
+
+| Topik | Keputusan | Alasan |
+|---|---|---|
+| Reset kata sandi | Petugas wajib memasukkan 6 digit terakhir NIK yang **disebutkan warga**; 3 kali salah = pemulihan akun itu dikunci 30 menit, tiap kegagalan dicatat. Kata sandi sementara berlaku 24 jam, wajib diganti, semua sesi lama diakhiri | Mencegah pengambilalihan akun lewat telepon/WA dengan mengaku sebagai warga. Kunci per akun (bukan per petugas) supaya penyerang tidak bisa mencoba lewat beberapa petugas |
+| NIK di halaman petugas | Halaman detail warga tidak lagi menampilkan NIK lengkap; tombol "Tampilkan" (tercatat di log). Koreksi NIK: kolom kosong = tidak diubah | Bila NIK lengkap terpampang, petugas bisa tanpa sadar "membantu" membacakannya, dan verifikasi 6 digit jadi tidak berarti |
+| Ganti nomor WA | Warga: wajib kata sandi. Petugas: verifikasi 6 digit NIK + alasan; nomor lama dicatat tersamar (`0812****1111`). Keduanya memutus sesi di perangkat lain | Nomor WA adalah nama pengguna; menggantinya setara dengan mengambil alih akun |
+| Foto profil | Diunggah warga sendiri; dicek resolusi (maks. 25 MP) sebelum dibuka, lalu dipotong persegi dan disimpan ulang JPEG 256 px di storage privat. Hanya pemilik, admin, dan operator yang bisa melihat; kades tidak | Membantu aktivasi dan serah terima surat. Simpan ulang membuang EXIF (termasuk lokasi GPS) dan isi tersembunyi; cek resolusi mencegah *decompression bomb* |
+| Data saya | Warga melihat semua data yang disimpan dan mengunduhnya (JSON, NIK lengkap), unduhan dicatat | Hak akses data subjek (UU 27/2022 Pasal 7) |
+| Hapus akun | Kata sandi + ketik `HAPUS`; ditolak bila masih ada pengajuan berjalan. Akun, foto, data keluarga, lampiran, dan isian pengajuan dihapus; buku agenda tetap | Hak penghapusan (Pasal 8) tanpa merusak arsip surat yang sudah terbit |
+| Izin data keluarga | Menyimpan data orang selain diri sendiri wajib mencentang pernyataan izin; waktunya disimpan (`consent_at`). Di form pengajuan, mencentang "simpan" untuk orang lain = pernyataan izin | Pemilik akun memproses data orang lain; perlu dasar persetujuan yang tercatat |
+
+Bug yang ditemukan dan diperbaiki (masing-masing ada test-nya):
+
+1. **Hapus akun menghidupkan lagi akunnya.** `Auth::logout()` memutar `remember_token` lalu memanggil `$user->save()`;
+   pada model yang sudah dihapus, `save()` meng-INSERT ulang akun dengan id yang sama. Perbaikan: hapus di dalam transaksi,
+   lalu `Auth::guard()->forgetUser()` + hapus cookie remember + invalidasi sesi (bila transaksi gagal, warga tetap masuk dan melihat galat).
+2. **Foto potret dari HP tersimpan miring.** HP menyimpan piksel landscape + tag EXIF Orientation; EXIF dibuang demi privasi
+   tanpa menerapkan rotasinya. Perbaikan: terapkan Orientation 1–8 sebelum simpan ulang (diuji terhadap acuan Pillow untuk ke-8 nilai).
+3. **Bagian transparan PNG/WebP menjadi hitam.** Kanvas GD bawaan hitam dan JPEG tidak punya transparansi. Perbaikan: kanvas diisi putih.
+
+Status sistem kini memperingatkan bila `SESSION_DRIVER` bukan `database`, karena pemutusan sesi saat reset sandi/ganti nomor
+hanya bekerja dengan sesi di database.
+
+## 2026-11-29 · Desain ulang & pengamanan data
+
+| Topik | Keputusan | Alasan |
+|---|---|---|
+| Arah desain | Datar tanpa gradien; hijau dinas `#1E4D3A`, aksen kuning map, ungu tinta stempel khusus status sah/siap diambil; huruf Plus Jakarta Sans + Courier Prime (nomor dan kode) | Kesan layanan resmi desa, mudah dibaca di HP murah. Mockup: kanvas "Mockup Surat Desa — Pati" |
+| Font | Paket npm `@fontsource-variable/plus-jakarta-sans` dan `@fontsource/courier-prime` (dibundel Vite), menggantikan unduhan Bunny Fonts saat build | Build tidak bergantung internet; font tidak dimuat dari pihak luar |
+| Maskot | "Pati", burung punai pembawa surat, 7 pose sesuai status; hanya di halaman warga/publik dan kondisi kosong/galat | Netral (tidak mewakili suku/agama), memberi arah tindakan |
+| Status | Satu peta warna + ikon + teks untuk 9 status (`x-status-badge`) | Status tidak dibedakan dengan warna saja (buta warna, layar redup) |
+| Cek keaslian | Menampilkan nama tersamar (huruf pertama + panjang asli); "sah" hanya bila surat sudah ditandatangani atau dicatat manual | Mencegah surat asli dipakai untuk nama lain dan surat bernomor yang belum ditandatangani lolos cek |
+| Kunci hash NIK | `NIK_HASH_KEY` terpisah dari `APP_KEY` (kosong = tetap `APP_KEY`), perintah `suratdesa:hash-ulang-nik` dan `suratdesa:enkripsi-ulang` | Rotasi `APP_KEY` tidak lagi merusak aturan satu NIK satu akun. Prosedur: `docs/KEAMANAN.md` |
+| Pengaturan baru | Nomor WhatsApp desa, warna utama (ditolak bila kontras dengan putih < 4,5:1), logo desa (disimpan ulang PNG maks 512 px via GD) | Desa bisa menyesuaikan identitas tanpa mengubah kode; aman dari berkas gambar berbahaya |
+| Status sistem | Halaman admin: LibreOffice, tugas terjadwal, ruang disk, kunci enkripsi, backup | Masalah yang diam-diam (scheduler mati = data pribadi tidak terhapus) terlihat |
+| TOTP staf | Masih rencana, dibahas tim: `docs/RENCANA-TOTP.md` | Belum diputuskan |
+
 ## 2026-11-29 · Revisi tampilan & dasbor
 
 | Topik | Keputusan | Alasan |

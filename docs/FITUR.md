@@ -5,7 +5,7 @@ Status: `[ ]` belum · `[~]` sedang dikerjakan / sebagian · `[x]` selesai dan t
 **Definisi selesai (`[x]`):** fitur berjalan di aplikasi, alur utamanya
 punya test Pest yang lulus, dan sudah dicoba manual minimal sekali.
 
-Rancangan: `docs/Rancangan_Sistem_Surat_Desa_Otomatis_v3.1.docx`
+Rancangan: `docs/Rancangan_Sistem_Surat_Desa_Otomatis_v3.2.docx`
 
 ---
 
@@ -14,7 +14,11 @@ Rancangan: `docs/Rancangan_Sistem_Surat_Desa_Otomatis_v3.1.docx`
 - [x] Konfigurasi dasar: timezone `Asia/Jakarta`, locale `id`, nama aplikasi
 - [x] Paket tambahan: tidak dipakai (lihat KEPUTUSAN 2026-11-28); hanya Alpine.js via npm
 - [ ] Cek LibreOffice headless di komputer development
+  - Catatan 2026-11-29: konversi PDF/pratinjau belum pernah dicoba di laptop; item terkait LibreOffice di bawah belum teruji manual
+- [ ] Aktifkan ekstensi PHP `gd` (wajib) dan `exif` (dianjurkan) di laptop
+  - 2026-11-29: `php artisan test` di laptop gagal 11 test karena GD belum aktif
 - [x] Layout dasar portal warga (Blade + Alpine + Tailwind, mobile-first)
+- [x] Desain ulang seluruh halaman sesuai mockup (tanpa gradien, ikon garis, maskot Pati)
 
 ## Tahap 1 · MVP
 
@@ -84,12 +88,19 @@ Rancangan: `docs/Rancangan_Sistem_Surat_Desa_Otomatis_v3.1.docx`
 - [x] Job terjadwal: hapus berkas pendukung saat pengajuan selesai/ditolak/kedaluwarsa/dibatalkan
 - [x] Job terjadwal: hapus data isian surat 7 hari setelah Selesai
 - [~] Pengaturan desa: profil, jam layanan, pola nomor, mode counter, batas kedaluwarsa, batas pengajuan
-  - Belum: unggah logo/kop gambar (kop sementara ditulis di template Word)
+  - Sudah: logo desa (web), nomor WhatsApp desa, warna utama dengan cek kontras
+  - Belum: logo di kop surat Word (masih ditulis di template)
 
 ### Keamanan
 - [x] Activity log untuk aksi penting
 - [x] Rate limit: login, daftar, pengajuan
 - [x] Halaman kebijakan privasi
+- [x] Kunci hash NIK terpisah (`NIK_HASH_KEY`) + perintah hash ulang & enkripsi ulang, prosedur di `docs/KEAMANAN.md`
+- [x] Halaman Status sistem untuk admin
+- [x] Reset kata sandi dengan verifikasi 6 digit NIK + kata sandi sementara 24 jam
+- [x] Ganti nomor WhatsApp (oleh warga dengan kata sandi, oleh petugas dengan verifikasi)
+- [x] Foto profil warga (disimpan ulang, storage privat) + tampil di aktivasi akun
+- [x] Data saya + Hapus akun (UU PDP) + pernyataan izin saat menyimpan data keluarga
 
 ## Tahap 2
 
@@ -100,6 +111,7 @@ Rancangan: `docs/Rancangan_Sistem_Surat_Desa_Otomatis_v3.1.docx`
 - [x] Pengumuman layanan di dashboard warga
 - [x] Unggah template mandiri dengan cek otomatis (hijau/kuning/merah), Duplikat, Kembalikan Versi, Daftar Kode
 - [x] Halaman cek keaslian surat (nomor + tanggal, rate limit)
+  - 2026-11-29: nama tersamar; "sah" hanya setelah ditandatangani (atau surat manual)
 
 ## Tahap 3
 
@@ -108,6 +120,8 @@ Rancangan: `docs/Rancangan_Sistem_Surat_Desa_Otomatis_v3.1.docx`
 - [x] Dashboard statistik (per jenis, per bulan, rata-rata lama proses): grafik garis 12 bulan, batang per jenis, KPI, tabel alternatif
 - [ ] Survei kepuasan masyarakat (IKM)
 - [ ] Backup otomatis (spatie/laravel-backup)
+- [ ] Verifikasi dua langkah (TOTP) untuk akun staf
+  - Masih rencana, dibahas tim dulu: `docs/RENCANA-TOTP.md`
 
 ## Menunggu dari pihak desa
 
@@ -122,6 +136,13 @@ Rancangan: `docs/Rancangan_Sistem_Surat_Desa_Otomatis_v3.1.docx`
 
 ## Log perubahan
 
+- 2026-11-29 · Hasil test di laptop (14 gagal) ditindaklanjuti: GD diwajibkan di composer.json + dicek di Status sistem; tanpa GD muncul pesan jelas, bukan error 500; pratinjau tidak pernah tersaji tanpa watermark; test pratinjau/PDF dilewati bila LibreOffice belum ada, alur lengkap memakai unduhan Word. 107 test (3 butuh LibreOffice).
+- 2026-11-29 · Rancangan v3.2: diselaraskan dengan aplikasi (stack, pemulihan akun, foto profil, hak data, cek keaslian tersamar, pengaturan, Status sistem, desain, tabel data, status tiap tahap). v3.1 disimpan sebagai riwayat.
+- 2026-11-29 · Desain ulang halaman warga dan petugas selesai (beranda "siap diambil", antrean TTD versi HP, pagination sendiri, tombol WA kontras 5:1, input sandi bisa dilihat). 104 test lulus.
+- 2026-11-29 · Perbaikan: foto HP diputar sesuai EXIF, PNG transparan jadi putih, urutan hapus akun (tidak menghidupkan ulang akun), peringatan driver sesi di Status sistem.
+- 2026-11-29 · Tahap B: pemulihan akun berverifikasi 6 digit NIK (kunci 30 menit, sandi sementara 24 jam), ganti nomor WA, foto profil, Data saya + unduh JSON, hapus akun, pernyataan izin data keluarga.
+- 2026-11-29 · Desain ulang tahap A: font dibundel (tanpa Bunny Fonts), token warna baru, komponen ikon/lencana status/maskot Pati/logo, layout publik/warga/petugas tanpa gradien, sidebar lengkap per peran, landing & cek keaslian baru (nama tersamar, sah hanya setelah TTD), pengaturan WA desa/warna/logo, Status sistem, `NIK_HASH_KEY`, `docs/KEAMANAN.md`. 82 test lulus.
+- 2026-11-29 · Rencana verifikasi dua langkah (TOTP) untuk staf ditulis di `docs/RENCANA-TOTP.md` (belum diputuskan).
 - 2026-11-29 · Revisi: portal warga mobile-first (menu bawah, kartu pilihan, tombol kirim tetap di bawah, halaman Akun), pratinjau lebih tahan error + perintah `suratdesa:cek-libreoffice`, baris daftar pengajuan bisa diklik, tombol WA "siap diambil"/"sudah diserahkan", pesan validasi bahasa Indonesia (server + browser), grafik dasbor Chart.js. 70 test lulus.
 - 2026-11-28 · MVP + sebagian besar Tahap 2 selesai: akun warga, pengajuan, verifikasi, penomoran, cetak PDF/Word, antrean TTD, penyerahan, buku agenda, template & kode isian, pengaturan, tugas terjadwal, cek keaslian. 63 test Pest lulus. Belum dicoba di laptop (perlu LibreOffice + MySQL).
 - 2026-11-25 · Checklist dibuat dari rancangan v3.1. Project masih instalasi baru Laravel 13.

@@ -1,86 +1,78 @@
 @php
     use App\Enums\RequestStatus;
+    use App\Models\Setting;
     $r = $letterRequest;
     $d = $r->data ?? [];
     $s = $r->status;
-    $tone = match (true) {
-        $s === RequestStatus::Ready, $s === RequestStatus::Completed => 'green',
-        $s === RequestStatus::NeedsRevision => 'amber',
-        in_array($s, [RequestStatus::Rejected, RequestStatus::Cancelled, RequestStatus::Expired], true) => 'red',
-        default => 'brand',
-    };
-    $hero = [
-        'green' => 'from-green-600 to-green-800',
-        'amber' => 'from-amber-500 to-amber-700',
-        'red' => 'from-slate-500 to-slate-700',
-        'brand' => 'from-brand-500 to-brand-700',
-    ][$tone];
+    $closed = in_array($s, [RequestStatus::Rejected, RequestStatus::Cancelled, RequestStatus::Expired], true);
 @endphp
 <x-layouts.app :title="$r->letterType->name" :back="route('citizen.dashboard')">
-    <a href="{{ route('citizen.dashboard') }}" class="link hidden text-sm sm:inline">← Beranda</a>
+    <a href="{{ route('citizen.dashboard') }}" class="link hidden items-center gap-1 text-sm sm:inline-flex"><x-icon name="arrow-left" class="size-4" /> Beranda</a>
 
-    <section class="overflow-hidden rounded-2xl bg-gradient-to-br {{ $hero }} text-white shadow-sm sm:mt-2">
-        <div class="p-5">
-            <p class="text-sm text-white/80">{{ $r->letterType->name }}</p>
-            <p class="mt-1 text-2xl font-bold">{{ $s->label() }}</p>
-            <p class="mt-1 text-sm text-white/90">{{ $s->description() }}</p>
-        </div>
-        <div class="flex items-center justify-between gap-3 bg-black/15 px-5 py-3" x-data="{ copied: false }">
-            <div>
-                <p class="text-[11px] uppercase tracking-wide text-white/70">Kode pengajuan</p>
-                <p class="font-mono text-xl font-bold tracking-wider">{{ $r->code }}</p>
-            </div>
-            <button type="button" @click="navigator.clipboard?.writeText('{{ $r->code }}'); copied = true; setTimeout(() => copied = false, 2000)"
-                class="flex items-center gap-1.5 rounded-lg bg-white/20 px-3 py-2 text-xs font-semibold hover:bg-white/30">
-                <x-icon name="copy" class="size-4" /><span x-text="copied ? 'Disalin' : 'Salin'"></span>
+    <header class="sm:mt-3">
+        <h1 class="text-2xl font-extrabold leading-tight tracking-tight">{{ $r->letterType->name }}</h1>
+        <p class="mt-1 text-sm text-muted">untuk {{ $r->subject_name }} · {{ $r->relationship->label() }}</p>
+        <div class="mt-3 flex flex-wrap items-center gap-2.5" x-data="salin(@js($r->code))">
+            <span class="kode text-lg">{{ $r->code }}</span>
+            <button type="button" @click="copy()" class="inline-flex min-h-9 items-center gap-1 rounded-lg border-[1.5px] border-line px-2.5 text-xs font-bold text-muted hover:border-brand-700 hover:text-brand-700">
+                <x-icon name="copy" class="size-3.5" x-show="! done" /><x-icon name="check" class="size-3.5" x-show="done" x-cloak />
+                <span x-text="done ? 'Tersalin' : 'Salin'">Salin</span>
             </button>
+            <x-status-badge :status="$s" />
         </div>
-    </section>
+        <p class="mt-2 text-sm text-muted">{{ $s->description() }}</p>
+    </header>
 
     @if ($s === RequestStatus::NeedsRevision)
-        <div class="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
-            <p class="font-semibold">Catatan petugas</p>
-            <p class="mt-1 whitespace-pre-line">{{ $r->revision_note }}</p>
+        <div class="mt-5 rounded-2xl border-l-4 border-kuning bg-kuning-50 p-4 text-sm text-kuning-900">
+            <p class="flex items-center gap-2 font-bold"><x-icon name="edit" class="size-4" /> Catatan petugas</p>
+            <p class="mt-1.5 whitespace-pre-line leading-relaxed">{{ $r->revision_note }}</p>
             <p class="mt-2 text-xs">Perbaiki sebelum {{ $r->expires_at?->translatedFormat('l, j F Y H:i') }}, atau pengajuan akan kedaluwarsa.</p>
-            <a href="{{ route('citizen.requests.edit', $r) }}" class="btn-warning mt-3 w-full sm:w-auto"><x-icon name="edit" class="size-4" /> Perbaiki sekarang</a>
+            <a href="{{ route('citizen.requests.edit', $r) }}" class="btn-primary mt-3 w-full sm:w-auto">Perbaiki sekarang <x-icon name="arrow-right" class="size-4" /></a>
         </div>
     @elseif ($s === RequestStatus::Rejected)
-        <div class="mt-4 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-900">
-            <p class="font-semibold">Alasan penolakan</p>
+        <div class="mt-5 rounded-2xl border-l-4 border-bahaya bg-bahaya-50 p-4 text-sm text-bahaya-800">
+            <p class="font-bold">Alasan penolakan</p>
             <p class="mt-1 whitespace-pre-line">{{ $r->rejection_reason }}</p>
         </div>
     @elseif ($s === RequestStatus::Ready)
-        <div class="mt-4 rounded-xl border border-green-200 bg-green-50 p-4 text-sm text-green-900">
-            <p class="font-semibold">Ambil surat di kantor desa</p>
-            <ul class="mt-2 space-y-1.5">
-                <li class="flex gap-2"><x-icon name="check" class="size-4 shrink-0" /> Sebutkan kode <strong>{{ $r->code }}</strong> kepada petugas.</li>
-                <li class="flex gap-2"><x-icon name="check" class="size-4 shrink-0" /> Boleh diwakilkan anggota keluarga.</li>
-                <li class="flex gap-2"><x-icon name="clock" class="size-4 shrink-0" /> {{ \App\Models\Setting::get('service_hours') }}</li>
+        <section class="relative mt-5 overflow-hidden rounded-[18px] border-2 border-ink bg-white p-5">
+            <svg aria-hidden="true" viewBox="0 0 120 120" class="anim-stempel-sekali absolute -right-3.5 -top-3.5 size-26 -rotate-12 opacity-85">
+                <circle cx="60" cy="60" r="54" fill="none" stroke="var(--color-stempel)" stroke-width="3" />
+                <circle cx="60" cy="60" r="40" fill="none" stroke="var(--color-stempel)" stroke-width="1.5" />
+                <path d="M44 60 L55 71 L77 49" stroke="var(--color-stempel)" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+            <p class="eyebrow text-[13px] text-stempel">Siap diambil</p>
+            <ul class="mt-3 max-w-[85%] space-y-2 text-sm">
+                <li class="flex gap-2"><x-icon name="check" class="mt-0.5 size-4 shrink-0 text-brand-700" /> <span>Sebutkan kode <strong class="kode whitespace-nowrap">{{ $r->code }}</strong> kepada petugas.</span></li>
+                <li class="flex gap-2"><x-icon name="users" class="size-4 shrink-0 text-brand-700" /> Boleh diambilkan anggota keluarga.</li>
+                <li class="flex gap-2"><x-icon name="clock" class="size-4 shrink-0 text-brand-700" /> {{ Setting::get('service_hours') }}</li>
+                <li class="flex gap-2"><x-icon name="pin" class="size-4 shrink-0 text-brand-700" /> {{ Setting::get('village_address') }}</li>
             </ul>
-        </div>
+        </section>
     @endif
 
     @if ($s->progressIndex() >= 0)
-        <section class="mt-4 card p-5">
-            <h2 class="mb-4 font-semibold">Progres</h2>
+        <section class="mt-5 card p-5">
+            <h2 class="mb-4 font-bold">Progres</h2>
             <x-timeline :status="$s" />
         </section>
     @endif
 
-    @unless ($r->isPurged() || in_array($s, [RequestStatus::Rejected, RequestStatus::Cancelled, RequestStatus::Expired], true))
+    @unless ($r->isPurged() || $closed)
         <section class="mt-4 card p-5">
-            <h2 class="font-semibold">Pratinjau surat</h2>
-            <p class="mb-3 mt-0.5 text-sm text-slate-500">Periksa kebenaran data. Pratinjau ini bukan surat resmi.</p>
+            <div class="flex items-center justify-between gap-2"><h2 class="font-bold">Pratinjau surat</h2><span class="tag bg-page text-muted"><x-icon name="eye" class="size-3.5" /> Tidak bisa diunduh</span></div>
+            <p class="mb-3 mt-0.5 text-sm text-muted">Periksa kebenaran data. Pratinjau ini bukan surat resmi.</p>
             <x-letter-preview :src="route('citizen.requests.preview', $r)" />
         </section>
     @endunless
 
     <section class="mt-4 card p-5">
-        <h2 class="font-semibold">Data yang diajukan</h2>
+        <h2 class="font-bold">Data yang diajukan</h2>
         @if ($r->isPurged())
-            <p class="mt-2 text-sm text-slate-500">Data isian sudah dihapus otomatis sesuai masa simpan data.</p>
+            <p class="mt-2 text-sm text-muted">Data isian sudah dihapus otomatis sesuai masa simpan data.</p>
         @else
-            <dl class="mt-3 divide-y divide-slate-100 text-sm">
+            <dl class="mt-3 divide-y divide-line text-sm">
                 @php
                     $rows = [
                         'Untuk' => $r->subject_name.' ('.$r->relationship->label().')',
@@ -98,8 +90,8 @@
                 @endphp
                 @foreach ($rows as $label => $value)
                     <div class="py-2.5 sm:grid sm:grid-cols-[160px_1fr] sm:gap-4">
-                        <dt class="text-xs text-slate-500 sm:text-sm">{{ $label }}</dt>
-                        <dd class="mt-0.5 text-slate-900 sm:mt-0">{{ $value }}</dd>
+                        <dt class="text-xs text-muted sm:text-sm">{{ $label }}</dt>
+                        <dd class="mt-0.5 text-ink sm:mt-0">{{ $value }}</dd>
                     </div>
                 @endforeach
             </dl>
@@ -107,16 +99,16 @@
     </section>
 
     <section class="mt-4 card p-5">
-        <h2 class="font-semibold">Riwayat</h2>
+        <h2 class="font-bold">Riwayat</h2>
         <ol class="mt-3 space-y-3 text-sm">
             @foreach ($r->histories->reverse() as $h)
                 <li class="flex gap-3">
-                    <span class="mt-1.5 size-2 shrink-0 rounded-full bg-slate-300"></span>
+                    <span class="mt-1.5 size-2.5 shrink-0 rounded-full border-2 border-brand-700 bg-white"></span>
                     <div>
                         <p class="font-medium">{{ $h->to_status->label() }}</p>
-                        <p class="text-xs text-slate-500">{{ $h->created_at->translatedFormat('j F Y, H:i') }}</p>
+                        <p class="text-xs text-muted">{{ $h->created_at->translatedFormat('j F Y, H:i') }}</p>
                         @if ($h->note && ! str_starts_with($h->note, 'Nomor surat'))
-                            <p class="mt-0.5 text-slate-600">{{ $h->note }}</p>
+                            <p class="mt-0.5 text-muted">{{ $h->note }}</p>
                         @endif
                     </div>
                 </li>
@@ -131,7 +123,7 @@
         @if ($s->canBeCancelledByCitizen())
             <form method="POST" action="{{ route('citizen.requests.cancel', $r) }}" onsubmit="return confirm('Batalkan pengajuan ini?')">
                 @csrf
-                <button class="btn-secondary w-full text-red-700">Batalkan pengajuan</button>
+                <button class="btn-ghost w-full text-bahaya">Batalkan pengajuan</button>
             </form>
         @endif
     </div>

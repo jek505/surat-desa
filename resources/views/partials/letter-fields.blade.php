@@ -20,9 +20,9 @@
 </div>
 
 @if ($type->needs_attachments && $type->requirements->isNotEmpty())
-    <div class="mt-6 rounded-lg border border-slate-200 bg-slate-50 p-4">
+    <div class="mt-6 rounded-lg border border-line bg-page p-4">
         <p class="text-sm font-semibold">Berkas pendukung</p>
-        <p class="text-xs text-slate-500">Format JPG, PNG, atau PDF, maksimal 2 MB per berkas. Berkas dihapus otomatis setelah pengajuan selesai.</p>
+        <p class="text-xs text-muted">Format JPG, PNG, atau PDF, maksimal 2 MB per berkas. Berkas dihapus otomatis setelah pengajuan selesai.</p>
         <div class="mt-3 space-y-3">
             @foreach ($type->requirements as $req)
                 @php $name = 'files['.$req->id.']'; $has = $existing->has($req->id); @endphp

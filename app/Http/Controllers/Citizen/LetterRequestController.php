@@ -164,10 +164,8 @@ class LetterRequestController extends Controller
         }
 
         $existing = $user->savedPersons()->get()->first(fn (SavedPerson $p) => $p->nik === $data['nik']);
-        if ($existing) {
-            $existing->update($attributes + ['relationship' => $relationship]);
-        } else {
-            $user->savedPersons()->create($attributes + ['relationship' => $relationship]);
-        }
+        // Mencentang "simpan" untuk orang lain = pernyataan izin (lihat teks checkbox di form).
+        $person = $existing ?? $user->savedPersons()->make();
+        $person->forceFill($attributes + ['relationship' => $relationship, 'consent_at' => now()])->save();
     }
 }

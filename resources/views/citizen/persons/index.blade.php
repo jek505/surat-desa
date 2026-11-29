@@ -1,36 +1,35 @@
-<x-layouts.app title="Data diri & keluarga">
-    <div class="flex items-end justify-between gap-3">
-        <div>
-            <h1 class="text-xl font-bold">Data diri & keluarga</h1>
-            <p class="mt-1 text-sm text-slate-500">Dipakai untuk mengisi form pengajuan otomatis.</p>
-        </div>
-        <a href="{{ route('citizen.persons.create') }}" class="btn-primary hidden sm:inline-flex"><x-icon name="plus" class="size-4" /> Tambah</a>
-    </div>
-    <div class="mt-4 space-y-2.5">
+<x-layouts.app title="Keluarga">
+    <h1 class="text-2xl font-extrabold tracking-tight">Keluarga</h1>
+    <p class="mt-1 text-muted">Simpan data orang yang sering Anda ajukan suratnya, supaya tidak mengetik ulang.</p>
+
+    <div class="mt-5 space-y-2.5">
         @foreach ($persons as $p)
             @php $self = $p->relationship === \App\Enums\Relationship::Self; @endphp
-            <div class="card p-4">
+            <article class="rounded-2xl border-[1.5px] border-line bg-white p-3.5">
                 <div class="flex items-center gap-3">
-                    <span class="flex size-11 shrink-0 items-center justify-center rounded-full {{ $self ? 'bg-brand-100 text-brand-800' : 'bg-slate-100 text-slate-600' }} font-semibold">{{ mb_substr($p->name, 0, 1) }}</span>
+                    <span class="flex size-11 shrink-0 items-center justify-center rounded-full font-extrabold {{ $self ? 'bg-brand-700 text-white' : 'bg-brand-100 text-brand-800' }}">{{ mb_strtoupper(mb_substr($p->name, 0, 1)) }}</span>
                     <div class="min-w-0 flex-1">
-                        <p class="truncate font-semibold">{{ $p->name }}</p>
-                        <p class="text-xs text-slate-500">{{ $p->relationship->label() }} · NIK {{ $p->maskedNik() }}</p>
+                        <strong class="block truncate">{{ $p->name }}</strong>
+                        <span class="flex flex-wrap items-center gap-x-2 text-[13px] text-muted">
+                            <span class="font-semibold {{ $self ? 'text-brand-700' : '' }}">{{ $p->relationship->label() }}</span>
+                            <span class="kode text-xs">{{ $p->maskedNik() }}</span>
+                        </span>
                     </div>
-                </div>
-                @unless ($p->isComplete())
-                    <p class="mt-3 flex items-center gap-2 rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-800"><x-icon name="alert" class="size-4" /> Data belum lengkap. Lengkapi agar form terisi otomatis.</p>
-                @endunless
-                <div class="mt-3 grid grid-cols-2 gap-2 {{ $self ? 'grid-cols-1' : '' }}">
-                    <a href="{{ route('citizen.persons.edit', $p) }}" class="btn-secondary btn-sm"><x-icon name="edit" class="size-4" /> {{ $p->isComplete() ? 'Ubah' : 'Lengkapi' }}</a>
+                    <a href="{{ route('citizen.persons.edit', $p) }}" class="flex size-11 items-center justify-center rounded-xl text-muted hover:bg-page hover:text-brand-700" aria-label="Ubah data {{ $p->name }}"><x-icon name="edit" /></a>
                     @unless ($self)
                         <form method="POST" action="{{ route('citizen.persons.destroy', $p) }}" onsubmit="return confirm('Hapus data {{ $p->name }}?')">
                             @csrf @method('DELETE')
-                            <button class="btn-secondary btn-sm w-full text-red-700"><x-icon name="trash" class="size-4" /> Hapus</button>
+                            <button class="flex size-11 items-center justify-center rounded-xl text-muted hover:bg-bahaya-50 hover:text-bahaya" aria-label="Hapus data {{ $p->name }}"><x-icon name="trash" /></button>
                         </form>
                     @endunless
                 </div>
-            </div>
+                @unless ($p->isComplete())
+                    <a href="{{ route('citizen.persons.edit', $p) }}" class="mt-3 flex items-center gap-2 rounded-lg bg-kuning-50 px-3 py-2 text-xs font-semibold text-kuning-900"><x-icon name="alert" class="size-4" /> Data belum lengkap. Lengkapi agar form terisi otomatis.</a>
+                @endunless
+            </article>
         @endforeach
     </div>
-    <a href="{{ route('citizen.persons.create') }}" class="btn-primary mt-4 w-full sm:hidden"><x-icon name="plus" class="size-4" /> Tambah anggota keluarga</a>
+
+    <a href="{{ route('citizen.persons.create') }}" class="mt-3 flex min-h-14 items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-line-strong font-bold text-brand-700 hover:border-brand-700 hover:bg-white"><x-icon name="plus" /> Tambah orang</a>
+    <p class="mt-4 flex gap-2 text-sm text-muted"><x-icon name="shield" class="size-4 shrink-0 text-brand-700" /> Pastikan orang yang Anda simpan sudah mengizinkan datanya dipakai untuk pengajuan surat.</p>
 </x-layouts.app>

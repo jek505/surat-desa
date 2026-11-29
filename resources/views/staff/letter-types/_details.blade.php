@@ -9,12 +9,12 @@
         </select>
     </x-field>
     <x-field label="Penjelasan untuk warga" name="description" class="sm:col-span-2"><textarea id="description" name="description" rows="2" class="input">{{ old('description', $type->description) }}</textarea></x-field>
-    <label class="flex items-start gap-2 rounded-lg border border-slate-200 p-3 text-sm">
+    <label class="flex items-start gap-2 rounded-lg border border-line p-3 text-sm">
         <input type="checkbox" name="needs_attachments" value="1" class="mt-0.5 rounded" @checked(old('needs_attachments', $type->needs_attachments))>
-        <span><strong>Perlu berkas pendukung</strong><br><span class="text-slate-500">Bila dicentang, warga mengunggah berkas sesuai daftar berkas di bawah.</span></span>
+        <span><strong>Perlu berkas pendukung</strong><br><span class="text-muted">Bila dicentang, warga mengunggah berkas sesuai daftar berkas di bawah.</span></span>
     </label>
-    <label class="flex items-start gap-2 rounded-lg border border-slate-200 p-3 text-sm">
+    <label class="flex items-start gap-2 rounded-lg border border-line p-3 text-sm">
         <input type="checkbox" name="is_active" value="1" class="mt-0.5 rounded" @checked(old('is_active', $type->is_active))>
-        <span><strong>Aktif</strong><br><span class="text-slate-500">Tampil di form pengajuan warga (bila sudah ada template).</span></span>
+        <span><strong>Aktif</strong><br><span class="text-muted">Tampil di form pengajuan warga (bila sudah ada template).</span></span>
     </label>
 </div>

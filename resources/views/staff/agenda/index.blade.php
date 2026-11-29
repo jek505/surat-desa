@@ -19,22 +19,22 @@
     <div class="mt-4 card overflow-x-auto">
         <table class="table-base">
             <thead><tr><th>Nomor surat</th><th>Tanggal</th><th>Jenis</th><th>Nama</th><th>Penandatangan</th><th>Status</th><th>Penyerahan</th></tr></thead>
-            <tbody class="divide-y divide-slate-100">
+            <tbody class="divide-y divide-line">
                 @forelse ($letters as $l)
-                    <tr class="{{ $l->isCancelled() ? 'bg-red-50/40 text-slate-400' : '' }}">
+                    <tr class="{{ $l->isCancelled() ? 'bg-bahaya-50/40 text-line-strong' : '' }}">
                         <td class="font-mono text-xs">
                             @if ($l->letterRequest)<a href="{{ route('staff.requests.show', $l->letterRequest) }}" class="link">{{ $l->number }}</a>@else{{ $l->number }}@endif
-                            @if ($l->is_manual)<span class="ml-1 rounded bg-slate-100 px-1.5 py-0.5 font-sans text-[10px] text-slate-600">manual</span>@endif
+                            @if ($l->is_manual)<span class="ml-1 rounded bg-page px-1.5 py-0.5 font-sans text-[10px] text-muted">manual</span>@endif
                         </td>
                         <td class="whitespace-nowrap">{{ $l->issued_on->format('d/m/Y') }}</td>
                         <td>{{ $l->letterType->name }}</td>
                         <td class="font-medium">{{ $l->subject_name }}</td>
                         <td class="text-xs">{{ $l->signatory_name }}</td>
                         <td>
-                            <span class="text-xs font-medium {{ $l->isCancelled() ? 'text-red-700' : 'text-green-700' }}">{{ $l->status->label() }}</span>
+                            <span class="text-xs font-medium {{ $l->isCancelled() ? 'text-bahaya' : 'text-brand-800' }}">{{ $l->status->label() }}</span>
                             @if ($l->is_manual && ! $l->isCancelled() && auth()->user()->hasRole(\App\Enums\Role::Admin, \App\Enums\Role::Operator))
                                 <form method="POST" action="{{ route('staff.agenda.cancel', $l) }}" x-data class="mt-1" @submit="const r = prompt('Alasan pembatalan:'); if (! r) { $event.preventDefault(); } else { $el.querySelector('[name=reason]').value = r; }">
-                                    @csrf<input type="hidden" name="reason"><button class="text-xs text-red-700 hover:underline">Batalkan</button>
+                                    @csrf<input type="hidden" name="reason"><button class="text-xs text-bahaya hover:underline">Batalkan</button>
                                 </form>
                             @endif
                         </td>

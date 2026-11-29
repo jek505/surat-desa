@@ -11,12 +11,17 @@
     $back = $editing ? route('citizen.requests.show', $letterRequest) : route('citizen.requests.choose');
 @endphp
 <x-layouts.app :title="$editing ? 'Perbaiki pengajuan' : $type->name" :back="$back" :nav="false">
-    <a href="{{ $back }}" class="link hidden text-sm sm:inline">← Kembali</a>
-    <p class="text-xs font-medium uppercase tracking-wide text-brand-700 sm:mt-2">{{ $editing ? 'Perbaiki pengajuan' : 'Pengajuan baru' }}</p>
-    <h1 class="text-xl font-bold leading-snug">{{ $type->name }}</h1>
+    <a href="{{ $back }}" class="link hidden items-center gap-1 text-sm sm:inline-flex"><x-icon name="arrow-left" class="size-4" /> {{ $editing ? 'Kembali' : 'Ganti jenis surat' }}</a>
+    <div class="flex items-start gap-3 sm:mt-3">
+        <span class="hidden size-12 shrink-0 items-center justify-center rounded-[13px] bg-brand-100 text-brand-700 sm:flex"><x-icon :name="'surat-'.$type->code" class="size-[26px]" stroke-width="1.8" /></span>
+        <div class="min-w-0">
+            <p class="eyebrow text-[13px] text-brand-700">{{ $editing ? 'Perbaiki pengajuan' : 'Langkah 2 dari 3' }}</p>
+            <h1 class="mt-0.5 text-2xl font-extrabold leading-tight tracking-tight">{{ $type->name }}</h1>
+        </div>
+    </div>
 
     @if ($editing && $letterRequest->revision_note)
-        <div class="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
+        <div class="mt-4 rounded-2xl border-l-4 border-kuning bg-kuning-50 p-4 text-sm text-kuning-900">
             <p class="flex items-center gap-2 font-semibold"><x-icon name="alert" /> Catatan dari petugas</p>
             <p class="mt-1 whitespace-pre-line">{{ $letterRequest->revision_note }}</p>
             <p class="mt-2 text-xs">Batas perbaikan: {{ $letterRequest->expires_at?->translatedFormat('l, j F Y H:i') }}</p>
@@ -46,33 +51,33 @@
         class="mt-5 space-y-4">
         @csrf
         @if ($editing) @method('PUT') @endif
-        @error('limit')<div class="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-800">{{ $message }}</div>@enderror
+        @error('limit')<div class="rounded-xl border border-bahaya/30 bg-bahaya-50 p-3 text-sm text-bahaya-800">{{ $message }}</div>@enderror
 
         <section class="card p-4 sm:p-5">
-            <h2 class="flex items-center gap-2 font-semibold"><span class="flex size-6 items-center justify-center rounded-full bg-brand-600 text-xs text-white">1</span> Surat ini untuk siapa?</h2>
+            <h2 class="flex items-center gap-2 font-semibold"><span class="flex size-6 items-center justify-center rounded-full bg-brand-700 text-xs text-white">1</span> Surat ini untuk siapa?</h2>
             @unless ($editing)
                 @if ($saved->isNotEmpty())
                     <div class="mt-4 space-y-2">
                         <template x-for="s in saved" :key="s.id">
                             <label class="choice">
-                                <input type="radio" name="_person" class="size-4 accent-brand-600" :value="s.id" :checked="selected === String(s.id)" @change="pick(s.id)">
-                                <span class="flex size-9 shrink-0 items-center justify-center rounded-full bg-slate-100 font-semibold text-slate-600" x-text="s.name.charAt(0)"></span>
+                                <input type="radio" name="_person" class="size-4 accent-brand-700" :value="s.id" :checked="selected === String(s.id)" @change="pick(s.id)">
+                                <span class="flex size-9 shrink-0 items-center justify-center rounded-full bg-brand-100 font-bold text-brand-800" x-text="s.name.charAt(0)"></span>
                                 <span class="min-w-0 flex-1">
                                     <span class="block truncate font-medium" x-text="s.name"></span>
-                                    <span class="block text-xs text-slate-500" x-text="s.relation + (s.complete ? '' : ' · data belum lengkap')"></span>
+                                    <span class="block text-xs text-muted" x-text="s.relation + (s.complete ? '' : ' · data belum lengkap')"></span>
                                 </span>
                             </label>
                         </template>
                         <label class="choice">
-                            <input type="radio" name="_person" class="size-4 accent-brand-600" value="" :checked="selected === ''" @change="pick('')">
-                            <span class="flex size-9 shrink-0 items-center justify-center rounded-full bg-slate-100 text-slate-600"><x-icon name="plus" class="size-4" /></span>
+                            <input type="radio" name="_person" class="size-4 accent-brand-700" value="" :checked="selected === ''" @change="pick('')">
+                            <span class="flex size-9 shrink-0 items-center justify-center rounded-full bg-page text-muted"><x-icon name="plus" class="size-4" /></span>
                             <span class="font-medium">Orang lain (isi manual)</span>
                         </label>
                     </div>
                 @endif
 
                 <fieldset class="mt-4">
-                    <legend class="label">Hubungan dengan Anda <span class="text-red-600">*</span></legend>
+                    <legend class="label">Hubungan dengan Anda <span class="text-bahaya">*</span></legend>
                     <div class="flex flex-wrap gap-2">
                         @foreach (Relationship::cases() as $rel)
                             <label class="pill">
@@ -81,35 +86,36 @@
                             </label>
                         @endforeach
                     </div>
-                    @error('relationship')<p class="mt-1 text-xs text-red-600">{{ $message }}</p>@enderror
+                    @error('relationship')<p class="mt-1 text-xs text-bahaya">{{ $message }}</p>@enderror
                 </fieldset>
             @else
-                <p class="mt-2 text-sm text-slate-600">Hubungan dengan pemilik akun: <strong>{{ $letterRequest->relationship->label() }}</strong></p>
+                <p class="mt-2 text-sm text-muted">Hubungan dengan pemilik akun: <strong>{{ $letterRequest->relationship->label() }}</strong></p>
             @endunless
         </section>
 
         <section class="card p-4 sm:p-5">
-            <h2 class="flex items-center gap-2 font-semibold"><span class="flex size-6 items-center justify-center rounded-full bg-brand-600 text-xs text-white">2</span> Data diri</h2>
-            <p class="mb-4 mt-1 text-sm text-slate-500">Isi sesuai KTP/KK orang yang dibuatkan surat.</p>
+            <h2 class="flex items-center gap-2 font-semibold"><span class="flex size-6 items-center justify-center rounded-full bg-brand-700 text-xs text-white">2</span> Data diri</h2>
+            <p class="mb-4 mt-1 text-sm text-muted">Isi sesuai KTP/KK orang yang dibuatkan surat.</p>
             @include('partials.person-fields', ['v' => $initial, 'alpine' => true])
             @unless ($editing)
-                <label class="mt-4 flex items-start gap-3 rounded-xl bg-slate-50 p-3 text-sm text-slate-600">
-                    <input type="checkbox" name="save_person" value="1" checked class="mt-0.5 size-4 accent-brand-600">
-                    Simpan data ini agar tidak perlu mengetik ulang lain kali
+                <label class="mt-4 flex items-start gap-3 rounded-xl p-3 text-sm" :class="relationship === 'self' ? 'bg-page text-muted' : 'bg-kuning-50 text-ink'">
+                    <input type="checkbox" name="save_person" value="1" :checked="relationship === 'self'" class="mt-0.5 size-4 accent-brand-700">
+                    <span x-show="relationship === 'self'">Simpan data ini agar tidak perlu mengetik ulang lain kali</span>
+                    <span x-show="relationship !== 'self'" x-cloak>Simpan data orang ini ke Data keluarga. <strong>Saya sudah mendapat izin</strong> dari yang bersangkutan untuk menyimpan datanya di akun saya.</span>
                 </label>
             @endunless
         </section>
 
         <section class="card p-4 sm:p-5">
-            <h2 class="mb-4 flex items-center gap-2 font-semibold"><span class="flex size-6 items-center justify-center rounded-full bg-brand-600 text-xs text-white">3</span> Keterangan surat</h2>
+            <h2 class="mb-4 flex items-center gap-2 font-semibold"><span class="flex size-6 items-center justify-center rounded-full bg-brand-700 text-xs text-white">3</span> Keterangan surat</h2>
             @include('partials.letter-fields', ['type' => $type, 'v' => $prefill, 'letterRequest' => $letterRequest])
         </section>
 
         {{-- Tombol kirim tetap terlihat di bawah layar HP --}}
-        <div class="pb-safe fixed inset-x-0 bottom-0 z-40 border-t border-slate-200 bg-white/95 px-4 pt-3 backdrop-blur sm:static sm:z-auto sm:border-0 sm:bg-transparent sm:p-0">
+        <div class="pb-safe fixed inset-x-0 bottom-0 z-40 border-t border-line bg-white/95 px-4 pt-3 backdrop-blur sm:static sm:z-auto sm:border-0 sm:bg-transparent sm:p-0">
             <div class="mx-auto flex max-w-2xl gap-3 sm:justify-end">
                 <a href="{{ $back }}" class="btn-secondary hidden sm:inline-flex">Batal</a>
-                <button class="btn-primary w-full sm:w-auto">{{ $editing ? 'Kirim perbaikan' : 'Kirim pengajuan' }}</button>
+                <button class="btn-primary w-full sm:w-auto"><x-icon name="arrow-right" class="order-last size-4" /> {{ $editing ? 'Kirim perbaikan' : 'Kirim pengajuan' }}</button>
             </div>
         </div>
     </form>

@@ -4,6 +4,9 @@ namespace App\Support;
 
 class Phone
 {
+    /** Aturan validasi nomor WhatsApp setelah dinormalisasi. */
+    public const RULE = 'regex:/^628\d{7,12}$/';
+
     /** Ubah 08xx / +628xx / 628xx / 8xx menjadi format 628xx. */
     public static function normalize(?string $phone): string
     {

@@ -3,6 +3,7 @@
 use App\Enums\Relationship;
 use App\Models\LetterType;
 use App\Models\User;
+use App\Services\DocumentRenderer;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -42,3 +43,11 @@ function warga(): User
 {
     return User::factory()->create();
 }
+
+/** Alasan lewati test yang membutuhkan LibreOffice (pratinjau, PDF). */
+function tanpaLibreOffice(): bool
+{
+    return ! DocumentRenderer::isAvailable();
+}
+
+const ALASAN_LIBREOFFICE = 'LibreOffice belum terpasang; isi LIBREOFFICE_PATH di .env (lihat php artisan suratdesa:cek-libreoffice).';

@@ -1,9 +1,14 @@
 <?php
 
 use App\Models\LetterType;
+use App\Models\User;
 use App\Services\DocumentRenderer;
 use App\Services\RetentionService;
+use App\Services\SystemStatus;
+use App\Support\Nik;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Crypt;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schedule;
 
 Artisan::command('suratdesa:perawatan', function (RetentionService $retention) {
@@ -11,6 +16,7 @@ Artisan::command('suratdesa:perawatan', function (RetentionService $retention) {
     $this->info('Berkas pendukung dihapus: '.$retention->purgeAttachments());
     $this->info('Data isian surat dihapus: '.$retention->purgeData());
     DocumentRenderer::cleanup();
+    SystemStatus::markSchedulerRan();
 })->purpose('Kedaluwarsa pengajuan, hapus berkas pendukung dan data surat sesuai masa simpan');
 
 Artisan::command('suratdesa:cek-libreoffice', function (DocumentRenderer $renderer) {
@@ -45,5 +51,34 @@ Artisan::command('suratdesa:cek-libreoffice', function (DocumentRenderer $render
 
     return 0;
 })->purpose('Periksa apakah LibreOffice dapat membuat PDF dan pratinjau surat');
+
+Artisan::command('suratdesa:hash-ulang-nik', function () {
+    // Jalankan setelah mengisi atau mengganti NIK_HASH_KEY di .env.
+    $count = 0;
+    User::query()->whereNotNull('nik')->each(function ($user) use (&$count) {
+        $user->forceFill(['nik_hash' => Nik::hash($user->nik)])->saveQuietly();
+        $count++;
+    });
+    $this->info("Hash NIK dihitung ulang untuk {$count} akun.");
+    $this->line(Nik::usesDedicatedKey() ? 'Memakai NIK_HASH_KEY.' : 'PERINGATAN: NIK_HASH_KEY kosong, masih memakai APP_KEY.');
+})->purpose('Hitung ulang hash NIK setelah NIK_HASH_KEY diisi atau diganti');
+
+Artisan::command('suratdesa:enkripsi-ulang', function () {
+    // Pakai saat mengganti APP_KEY: isi APP_PREVIOUS_KEYS dengan kunci lama, APP_KEY dengan kunci baru,
+    // lalu jalankan perintah ini. Data dibuka dengan kunci lama dan dikunci ulang dengan kunci baru.
+    $columns = ['users' => 'nik', 'saved_persons' => 'nik', 'letter_requests' => 'data'];
+    foreach ($columns as $table => $column) {
+        $count = 0;
+        DB::table($table)->whereNotNull($column)->orderBy('id')->chunkById(200, function ($rows) use ($table, $column, &$count) {
+            foreach ($rows as $row) {
+                $plain = Crypt::decryptString($row->{$column});
+                DB::table($table)->where('id', $row->id)->update([$column => Crypt::encryptString($plain)]);
+                $count++;
+            }
+        });
+        $this->info("{$table}.{$column}: {$count} baris dienkripsi ulang.");
+    }
+    $this->line('Selesai. Setelah yakin semua data terbuka, hapus APP_PREVIOUS_KEYS dari .env.');
+})->purpose('Enkripsi ulang NIK dan data surat dengan APP_KEY yang baru');
 
 Schedule::command('suratdesa:perawatan')->hourly()->withoutOverlapping();

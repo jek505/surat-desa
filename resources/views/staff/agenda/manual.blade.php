@@ -1,7 +1,7 @@
 <x-layouts.staff title="Input surat manual">
     <a href="{{ route('staff.agenda.index') }}" class="link text-sm">← Buku agenda</a>
     <div class="mt-3 max-w-2xl card p-5">
-        <p class="text-sm text-slate-600">Untuk surat yang terpaksa dibuat di luar sistem (misalnya listrik atau internet padam). Sistem menolak nomor yang sudah ada. Counter hanya naik bila nomor urut manual lebih besar dari counter saat ini.</p>
+        <p class="text-sm text-muted">Untuk surat yang terpaksa dibuat di luar sistem (misalnya listrik atau internet padam). Sistem menolak nomor yang sudah ada. Counter hanya naik bila nomor urut manual lebih besar dari counter saat ini.</p>
         <form method="POST" action="{{ route('staff.agenda.manual.store') }}" class="mt-5 grid gap-4 sm:grid-cols-2">
             @csrf
             <x-field label="Jenis surat" name="letter_type_id" required class="sm:col-span-2">

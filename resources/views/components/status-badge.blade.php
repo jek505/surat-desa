@@ -1,14 +1,19 @@
 @props(['status'])
 @php
-    $colors = [
-        'blue' => 'bg-blue-50 text-blue-700 ring-blue-600/20',
-        'amber' => 'bg-amber-50 text-amber-800 ring-amber-600/30',
-        'indigo' => 'bg-indigo-50 text-indigo-700 ring-indigo-600/20',
-        'green' => 'bg-green-50 text-green-700 ring-green-600/20',
-        'slate' => 'bg-slate-100 text-slate-700 ring-slate-500/20',
-        'red' => 'bg-red-50 text-red-700 ring-red-600/20',
-    ];
+    use App\Enums\RequestStatus as S;
+    // Status selalu dibedakan dengan ikon + teks, bukan warna saja.
+    [$class, $icon] = match ($status) {
+        S::Submitted => ['bg-[#e8ece9] text-[#3b4740]', 'clock'],
+        S::NeedsRevision => ['bg-kuning-50 text-kuning-900', 'edit'],
+        S::Approved => ['bg-brand-100 text-brand-800', 'check'],
+        S::AwaitingSignature => ['bg-brand-100 text-brand-800', 'signature'],
+        S::Ready => ['bg-stempel-50 text-stempel-700', 'check-circle'],
+        S::Completed => ['bg-brand-700 text-white', 'check-double'],
+        S::Rejected => ['bg-bahaya-50 text-bahaya-800', 'x'],
+        S::Cancelled => ['bg-bahaya-50 text-bahaya-800', 'x-circle'],
+        S::Expired => ['bg-[#e8ece9] text-[#3b4740]', 'hourglass'],
+    };
 @endphp
-<span {{ $attributes->merge(['class' => 'inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium ring-1 ring-inset whitespace-nowrap '.($colors[$status->color()] ?? $colors['slate'])]) }}>
-    {{ $status->label() }}
+<span {{ $attributes->merge(['class' => 'inline-flex items-center gap-1.5 rounded-full py-1 pr-2.5 pl-2 text-xs font-bold whitespace-nowrap '.$class]) }}>
+    <x-icon :name="$icon" class="size-3.5" stroke-width="2.4" />{{ $status->label() }}
 </span>

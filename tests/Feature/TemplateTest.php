@@ -116,4 +116,4 @@ it('menghasilkan PDF dari template bawaan', function () {
     $pdf = $renderer->pdf($type->currentVersion, $renderer->sampleValues($type));
 
     expect(file_get_contents($pdf, false, null, 0, 4))->toBe('%PDF');
-});
+})->skip(fn () => tanpaLibreOffice(), ALASAN_LIBREOFFICE);

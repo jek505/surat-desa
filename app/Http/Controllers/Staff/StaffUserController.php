@@ -6,6 +6,7 @@ use App\Enums\AccountStatus;
 use App\Enums\Role;
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Services\AccountRecovery;
 use App\Services\ActivityLogger;
 use App\Support\Phone;
 use Illuminate\Http\RedirectResponse;
@@ -69,8 +70,7 @@ class StaffUserController extends Controller
     public function resetPassword(User $user): RedirectResponse
     {
         abort_unless($user->isStaff(), 404);
-        $temporary = Str::upper(Str::random(4)).random_int(1000, 9999);
-        $user->update(['password' => $temporary, 'must_change_password' => true]);
+        $temporary = app(AccountRecovery::class)->issueTemporaryPassword($user);
         ActivityLogger::log('account.password_reset', "Kata sandi staf {$user->name} direset", $user);
 
         return back()->with('temporary_password', ['name' => $user->name, 'password' => $temporary, 'wa' => $user->whatsappUrl()]);

@@ -34,6 +34,7 @@ class User extends Authenticatable
             'activated_at' => 'datetime',
             'privacy_accepted_at' => 'datetime',
             'must_change_password' => 'boolean',
+            'temporary_password_expires_at' => 'datetime',
         ];
     }
 
@@ -59,6 +60,25 @@ class User extends Authenticatable
     public function isActive(): bool
     {
         return $this->status === AccountStatus::Active;
+    }
+
+    public function hasPhoto(): bool
+    {
+        return filled($this->photo_path);
+    }
+
+    public function initials(): string
+    {
+        return collect(preg_split('/\s+/', trim($this->name)))->filter()->take(2)
+            ->map(fn ($w) => mb_strtoupper(mb_substr($w, 0, 1)))->implode('');
+    }
+
+    /** Kata sandi sementara dari petugas sudah lewat 24 jam dan belum diganti. */
+    public function temporaryPasswordExpired(): bool
+    {
+        return $this->must_change_password
+            && $this->temporary_password_expires_at !== null
+            && $this->temporary_password_expires_at->isPast();
     }
 
     public function maskedNik(): string

@@ -28,6 +28,7 @@ class SavedPerson extends Model
     {
         return [
             'nik' => 'encrypted',
+            'consent_at' => 'datetime',
             'birth_date' => 'date',
             'relationship' => Relationship::class,
         ];

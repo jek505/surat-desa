@@ -6,13 +6,18 @@ use App\Enums\AccountStatus;
 use App\Enums\Role;
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Services\AccountRecovery;
 use App\Services\ActivityLogger;
+use App\Services\ProfilePhotoService;
 use App\Support\Nik;
+use App\Support\Phone;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Str;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 class CitizenController extends Controller
 {
@@ -69,18 +74,63 @@ class CitizenController extends Controller
         return back()->with('success', "Pendaftaran {$user->name} ditolak.");
     }
 
-    public function resetPassword(User $user): RedirectResponse
+    /** Reset kata sandi: hanya setelah warga menyebutkan 6 digit terakhir NIK-nya dengan benar. */
+    public function resetPassword(Request $request, User $user, AccountRecovery $recovery): RedirectResponse
     {
         abort_unless($user->role === Role::Warga, 404);
-        $temporary = Str::upper(Str::random(4)).random_int(1000, 9999);
-        $user->update(['password' => $temporary, 'must_change_password' => true]);
-        ActivityLogger::log('account.password_reset', "Kata sandi {$user->name} direset", $user);
+        $request->validate(['nik_last6' => ['required', 'digits:6']], [], ['nik_last6' => '6 digit terakhir NIK']);
+
+        $recovery->verifyNik($request->user(), $user, $request->input('nik_last6'));
+        $temporary = $recovery->issueTemporaryPassword($user);
+        ActivityLogger::log('account.password_reset', "Kata sandi {$user->name} direset setelah verifikasi NIK", $user);
 
         return back()->with('temporary_password', [
             'name' => $user->name,
             'password' => $temporary,
-            'wa' => $user->whatsappUrl("Halo {$user->name}, kata sandi sementara akun layanan surat desa Anda: {$temporary}. Silakan masuk lalu ganti kata sandi."),
+            'wa' => $user->whatsappUrl("Halo {$user->name}, kata sandi sementara akun layanan surat desa Anda: {$temporary}. Berlaku 24 jam. Silakan masuk lalu buat kata sandi baru."),
         ]);
+    }
+
+    /** Ganti nomor WhatsApp untuk warga yang kehilangan nomor lama. */
+    public function changePhone(Request $request, User $user, AccountRecovery $recovery): RedirectResponse
+    {
+        abort_unless($user->role === Role::Warga, 404);
+        $request->merge(['phone' => Phone::normalize($request->input('phone'))]);
+        $request->validate([
+            'phone' => ['required', Phone::RULE, Rule::unique('users', 'phone')->ignore($user->id)],
+            'nik_last6' => ['required', 'digits:6'],
+            'reason' => ['required', 'string', 'max:255'],
+        ], ['phone.regex' => 'Nomor WhatsApp tidak valid. Contoh: 081234567890.', 'phone.unique' => 'Nomor ini sudah dipakai akun lain.'],
+            ['phone' => 'nomor WhatsApp baru', 'nik_last6' => '6 digit terakhir NIK', 'reason' => 'alasan']);
+
+        $recovery->verifyNik($request->user(), $user, $request->input('nik_last6'));
+        $old = $recovery->changePhone($user, $request->input('phone'));
+        $recovery->endSessions($user);
+        ActivityLogger::log('account.phone_changed', "Nomor WA {$user->name} diganti petugas", $user, [
+            'nomor_lama' => AccountRecovery::maskPhone($old),
+            'alasan' => $request->input('reason'),
+        ]);
+
+        return back()->with('success', "Nomor WhatsApp {$user->name} diganti menjadi ".Phone::display($user->phone).'.');
+    }
+
+    public function photo(User $user): BinaryFileResponse
+    {
+        abort_unless($user->role === Role::Warga && $user->hasPhoto() && Storage::disk('local')->exists($user->photo_path), 404);
+
+        return response()->file(Storage::disk('local')->path($user->photo_path), [
+            'Content-Type' => 'image/jpeg', 'Cache-Control' => 'private, max-age=300',
+        ]);
+    }
+
+    /** Hapus foto yang tidak pantas. */
+    public function destroyPhoto(User $user, ProfilePhotoService $photos): RedirectResponse
+    {
+        abort_unless($user->role === Role::Warga, 404);
+        $photos->remove($user);
+        ActivityLogger::log('account.photo_removed', "Foto profil {$user->name} dihapus petugas", $user);
+
+        return back()->with('success', 'Foto profil dihapus.');
     }
 
     public function revealNik(User $user): JsonResponse
@@ -96,12 +146,15 @@ class CitizenController extends Controller
         abort_unless($user->role === Role::Warga, 404);
         $data = $request->validate([
             'name' => ['required', 'string', 'max:150'],
-            'nik' => ['required', 'digits:16', function ($attr, $value, $fail) use ($user) {
+            // Kosong = NIK tidak diubah. NIK lengkap tidak ditampilkan di halaman agar
+            // petugas tidak bisa "membantu" membacakannya saat verifikasi reset sandi.
+            'nik' => ['nullable', 'digits:16', function ($attr, $value, $fail) use ($user) {
                 if (User::query()->where('nik_hash', Nik::hash($value))->whereKeyNot($user->id)->exists()) {
                     $fail('NIK ini sudah dipakai akun lain.');
                 }
             }],
-        ]);
+        ], [], ['nik' => 'NIK']);
+        $data = array_filter($data, fn ($v) => $v !== null && $v !== '');
 
         $user->update($data);
         $user->selfPerson?->update($data);

@@ -3,10 +3,10 @@
     <div class="max-w-4xl card overflow-x-auto">
         <table class="table-base">
             <thead><tr><th>Nama</th><th>WhatsApp</th><th>Peran & status</th><th></th></tr></thead>
-            <tbody class="divide-y divide-slate-100">
+            <tbody class="divide-y divide-line">
                 @foreach ($users as $u)
                     <tr>
-                        <td class="font-medium">{{ $u->name }} @if ($u->is(auth()->user()))<span class="text-xs text-slate-500">(Anda)</span>@endif</td>
+                        <td class="font-medium">{{ $u->name }} @if ($u->is(auth()->user()))<span class="text-xs text-muted">(Anda)</span>@endif</td>
                         <td>{{ \App\Support\Phone::display($u->phone) }}</td>
                         <td>
                             <form method="POST" action="{{ route('staff.users.update', $u) }}" class="flex flex-wrap items-center gap-2">
@@ -35,7 +35,7 @@
         </x-field>
         <button class="btn-primary">Tambah staf</button>
     </form>
-    <div class="mt-4 max-w-4xl text-sm text-slate-600">
+    <div class="mt-4 max-w-4xl text-sm text-muted">
         <p><strong>Admin:</strong> semua fitur termasuk jenis surat, template, dan pengaturan. <strong>Operator:</strong> akun warga, pengajuan, cetak, penyerahan, buku agenda, pengumuman. <strong>Kepala Desa/Sekretaris:</strong> melihat pengajuan, antrean tanda tangan, dan buku agenda.</p>
     </div>
 </x-layouts.staff>

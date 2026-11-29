@@ -6,6 +6,7 @@ use App\Enums\AccountStatus;
 use App\Enums\Relationship;
 use App\Enums\Role;
 use App\Models\User;
+use App\Services\AccountRecovery;
 use App\Services\ActivityLogger;
 use App\Support\Nik;
 use App\Support\Phone;
@@ -37,7 +38,7 @@ class AuthController extends Controller
                     $fail('NIK ini sudah terdaftar. Hubungi kantor desa bila Anda belum pernah mendaftar.');
                 }
             }],
-            'phone' => ['required', 'regex:/^628\d{7,12}$/', 'unique:users,phone'],
+            'phone' => ['required', Phone::RULE, 'unique:users,phone'],
             'password' => ['required', 'confirmed', Password::min(8)],
             'privacy' => ['accepted'],
         ], [
@@ -104,6 +105,13 @@ class AuthController extends Controller
         $request->session()->regenerate();
 
         $user = $request->user();
+        if ($user->temporaryPasswordExpired()) {
+            Auth::logout();
+            throw ValidationException::withMessages([
+                'phone' => 'Kata sandi sementara sudah tidak berlaku (lebih dari 24 jam). Minta petugas desa mereset ulang.',
+            ]);
+        }
+
         if ($user->status === AccountStatus::Rejected) {
             Auth::logout();
             $message = $user->isStaff()
@@ -137,7 +145,12 @@ class AuthController extends Controller
         ], [], ['current_password' => 'kata sandi saat ini', 'password' => 'kata sandi baru']);
 
         $user = $request->user();
-        $user->update(['password' => $request->input('password'), 'must_change_password' => false]);
+        $user->forceFill([
+            'password' => $request->input('password'),
+            'must_change_password' => false,
+            'temporary_password_expires_at' => null,
+        ])->save();
+        app(AccountRecovery::class)->endSessions($user, $request->session()->getId());
         ActivityLogger::log('account.password_changed', "{$user->name} mengganti kata sandi", $user);
 
         return redirect()->to($user->isStaff() ? route('staff.dashboard') : route('citizen.dashboard'))
