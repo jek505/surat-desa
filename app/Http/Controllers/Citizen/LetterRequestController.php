@@ -79,7 +79,7 @@ class LetterRequestController extends Controller
     public function show(Request $request, LetterRequest $letterRequest): View
     {
         $this->authorizeOwner($request, $letterRequest);
-        $letterRequest->load(['letterType', 'letter', 'histories', 'attachments']);
+        $letterRequest->load(['letterType', 'letter', 'histories', 'attachments', 'survey']);
 
         return view('citizen.requests.show', ['letterRequest' => $letterRequest]);
     }

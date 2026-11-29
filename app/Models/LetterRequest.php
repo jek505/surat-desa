@@ -73,6 +73,11 @@ class LetterRequest extends Model
         return $this->hasMany(RequestStatusHistory::class)->orderBy('id');
     }
 
+    public function survey(): HasOne
+    {
+        return $this->hasOne(SatisfactionSurvey::class);
+    }
+
     public function letter(): HasOne
     {
         return $this->hasOne(Letter::class);

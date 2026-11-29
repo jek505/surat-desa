@@ -112,48 +112,69 @@ class DocumentRenderer
     public function convert(string $source, string $format): string
     {
         $dir = dirname($source);
-        $profile = $this->tempDir('lo-profile');
         $output = $dir.DIRECTORY_SEPARATOR.pathinfo($source, PATHINFO_FILENAME).'.'.$format;
+        $binary = self::binary();
 
-        $process = new Process([
-            self::binary(),
-            '-env:UserInstallation='.$this->fileUri($profile),
-            '--headless', '--norestore', '--nolockcheck', '--nodefault', '--nologo',
-            '--convert-to', $format,
-            '--outdir', $dir,
-            $source,
-        ]);
+        // Beberapa cara dicoba berurutan. Di sebagian komputer Windows, LibreOffice
+        // crash bila memakai profil terpisah, jadi dicoba juga dengan profil bawaan
+        // dan dengan soffice.exe.
+        $attempts = [[$binary, true], [$binary, false]];
+        if (PHP_OS_FAMILY === 'Windows' && str_ends_with(strtolower($binary), '.com')) {
+            $attempts[] = [substr($binary, 0, -4).'.exe', false];
+        }
+
+        $errors = [];
+        foreach ($attempts as [$bin, $isolated]) {
+            $result = $this->runConversion($bin, $isolated, $source, $dir, $format, $output);
+            if ($result === null) {
+                @unlink($source);
+
+                return $output;
+            }
+            $errors[] = $result;
+        }
+
+        Log::error('Konversi LibreOffice tidak menghasilkan file', ['attempts' => $errors]);
+
+        throw new RuntimeException('Konversi dokumen gagal. Pastikan LibreOffice terpasang, tidak sedang terbuka, dan LIBREOFFICE_PATH di .env benar. Detail ada di storage/logs/laravel.log.');
+    }
+
+    /** Jalankan satu percobaan konversi. Mengembalikan null bila berhasil, atau info kegagalan. */
+    private function runConversion(string $binary, bool $isolated, string $source, string $dir, string $format, string $output): ?array
+    {
+        $profile = $isolated ? $this->tempDir('lo-profile') : null;
+        $command = [$binary];
+        if ($profile) {
+            $command[] = '-env:UserInstallation='.$this->fileUri($profile);
+        }
+        array_push($command, '--headless', '--norestore', '--nolockcheck', '--nodefault', '--nologo',
+            '--convert-to', $format, '--outdir', $dir, $source);
+
+        $process = new Process($command);
         $process->setTimeout(config('suratdesa.convert_timeout'));
 
         try {
             $process->run();
 
-            // Di Windows, soffice.exe kadang selesai sebelum file hasil ditulis.
+            // Di Windows, soffice kadang selesai sebelum file hasil ditulis.
             $deadline = microtime(true) + 15;
             while (! is_file($output) && microtime(true) < $deadline) {
                 usleep(250_000);
             }
         } catch (\Throwable $e) {
-            Log::error('Konversi LibreOffice gagal dijalankan', ['binary' => self::binary(), 'error' => $e->getMessage()]);
-            throw new RuntimeException('LibreOffice tidak dapat dijalankan. Periksa LIBREOFFICE_PATH di file .env. ('.$e->getMessage().')');
+            return ['binary' => $binary, 'isolated' => $isolated, 'error' => $e->getMessage()];
         } finally {
-            File::deleteDirectory($profile);
+            if ($profile) {
+                File::deleteDirectory($profile);
+            }
         }
 
-        if (! is_file($output)) {
-            Log::error('Konversi LibreOffice tidak menghasilkan file', [
-                'binary' => self::binary(),
-                'exit' => $process->getExitCode(),
-                'stdout' => $process->getOutput(),
-                'stderr' => $process->getErrorOutput(),
-            ]);
-
-            throw new RuntimeException('Konversi dokumen gagal. Pastikan LibreOffice terpasang dan LIBREOFFICE_PATH di .env benar. '.trim($process->getErrorOutput()));
-        }
-
-        @unlink($source);
-
-        return $output;
+        return is_file($output) ? null : [
+            'binary' => $binary,
+            'isolated' => $isolated,
+            'exit' => $process->getExitCode(),
+            'stderr' => trim($process->getErrorOutput()),
+        ];
     }
 
     /**

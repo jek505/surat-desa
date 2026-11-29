@@ -3,6 +3,16 @@
 Setiap keputusan penting dicatat di sini beserta tanggal dan alasannya.
 Keputusan terbaru di paling atas.
 
+## 2026-11-30 · Survei kepuasan masyarakat (IKM)
+
+| Topik | Keputusan | Alasan |
+|---|---|---|
+| Bentuk survei | Satu pertanyaan "Bagaimana pelayanan kami?" dengan 1–5 bintang + kolom saran opsional (maks. 1.000 karakter) | Warga desa lebih mau mengisi bila singkat. Kuesioner 9 unsur Permenpan-RB bisa ditambahkan nanti bila desa diminta melapor resmi |
+| Kapan bisa diisi | Hanya pemilik akun, hanya untuk surat berstatus Selesai, sekali per surat | Penilaian diberikan setelah layanan benar-benar tuntas; tidak bisa diisi berulang untuk menaikkan nilai |
+| Cara hitung | Nilai IKM = rata-rata bintang × 20 (skala 0–100). Mutu mengikuti Permenpan-RB 14/2017: A ≥ 88,31; B ≥ 76,61; C ≥ 65,00; D di bawahnya | Memakai rentang mutu resmi supaya hasilnya bisa dibandingkan dengan laporan pelayanan publik lain |
+| Siapa yang melihat | Admin, operator, dan Kepala Desa (menu "Survei kepuasan"); bisa per bulan atau per tahun | Hasil survei bahan evaluasi pelayanan seluruh aparat |
+| Data survei | Disimpan terpisah dari data isian surat, tidak ikut dihapus retensi 7 hari (kecuali pengajuannya dihapus). Nama warga tidak ditampilkan di daftar saran | Statistik kepuasan perlu bertahan lama; saran ditampilkan tanpa nama agar warga jujur |
+
 ## 2026-11-29 · Tanda tangan setelah cetak, dan cetak ulang
 
 | Topik | Keputusan | Alasan |

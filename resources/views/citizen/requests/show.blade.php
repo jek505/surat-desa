@@ -135,6 +135,10 @@
             </section>
         @endif
 
+        @if ($s === RequestStatus::Completed)
+            <x-warga.survei :request="$r" />
+        @endif
+
         @unless ($r->isPurged() || $closed)
             <section aria-label="Pratinjau surat" class="rounded-2xl border-[1.5px] border-line bg-white p-3.5">
                 <div class="flex items-center justify-between gap-2">

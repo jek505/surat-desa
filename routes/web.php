@@ -50,6 +50,7 @@ Route::middleware(['auth', 'password.changed', 'role:'.Role::Warga->value])->nam
         Route::get('/pengajuan/{letterRequest}/perbaiki', [Citizen\LetterRequestController::class, 'edit'])->name('requests.edit');
         Route::put('/pengajuan/{letterRequest}/perbaiki', [Citizen\LetterRequestController::class, 'update'])->name('requests.update');
         Route::post('/pengajuan/{letterRequest}/batal', [Citizen\LetterRequestController::class, 'cancel'])->name('requests.cancel');
+        Route::post('/pengajuan/{letterRequest}/penilaian', [Citizen\SurveyController::class, 'store'])->middleware('throttle:10,1')->name('requests.survey');
 
         Route::resource('data-keluarga', Citizen\SavedPersonController::class)
             ->parameters(['data-keluarga' => 'person'])->except('show')->names('persons');
@@ -73,6 +74,8 @@ Route::prefix('admin')->name('staff.')->middleware(['auth', 'password.changed', 
     Route::get('/agenda/ekspor', [Staff\AgendaController::class, 'export'])->name('agenda.export');
 
     // Admin & operator
+    Route::get('/survei-kepuasan', Staff\SurveyController::class)->name('surveys');
+
     Route::middleware('role:admin,operator')->group(function () {
         Route::get('/warga', [Staff\CitizenController::class, 'index'])->name('citizens.index');
         Route::get('/warga/{user}', [Staff\CitizenController::class, 'show'])->name('citizens.show');

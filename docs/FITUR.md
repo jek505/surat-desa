@@ -142,7 +142,7 @@ Rancangan: `docs/Rancangan_Sistem_Surat_Desa_Otomatis_v3.2.docx`asdghkadwkj.
     - Sudah: buku agenda dengan filter tanggal + ekspor CSV (dibuka di Excel). Belum: ekspor PDF
 - [x] Dashboard statistik (per jenis, per bulan, rata-rata lama proses): grafik batang surat terbit 12 bulan, batang per jenis bulan ini, kartu pekerjaan
     - 2026-11-29: Chart.js dan tabel alternatif dihapus mengikuti mockup; pembaca layar hanya mendapat ringkasan di `aria-label`. Belum: grafik pengajuan masuk vs terbit
-- [ ] Survei kepuasan masyarakat (IKM)
+- [x] Survei kepuasan masyarakat (IKM)
 - [ ] Backup otomatis (spatie/laravel-backup)
 - [ ] Verifikasi dua langkah (TOTP) untuk akun staf
     - Masih rencana, dibahas tim dulu: `docs/RENCANA-TOTP.md`
@@ -160,6 +160,7 @@ Rancangan: `docs/Rancangan_Sistem_Surat_Desa_Otomatis_v3.2.docx`asdghkadwkj.
 
 ## Log perubahan
 
+- 2026-11-30 · Survei kepuasan masyarakat (IKM): warga memberi 1–5 bintang + saran (opsional) sekali per surat Selesai, di halaman detail pengajuan. Halaman petugas "Survei kepuasan" (admin, operator, Kepala Desa) menampilkan nilai IKM, mutu A–D, sebaran bintang, per jenis surat, dan saran warga, per bulan/tahun. Fallback LibreOffice Windows (profil terpisah → profil bawaan → soffice.exe) yang hilang saat merge dipasang lagi. 126 test.
 - 2026-11-29 · Tanda tangan hanya setelah surat dicetak: penandaan TTD untuk surat Disetujui ditolak (tanpa lagi mengisi waktu cetak palsu), antrean TTD menandai "Belum dicetak" dan melewatinya. Tombol "Cetak ulang" untuk surat Siap diambil/Selesai, tercatat di log. 121 test.
 - 2026-11-29 · Checklist dirapikan: gd/exif laptop dan cetak massal dicentang, pengaturan desa dicentang (logo di kop surat dipisah jadi item tertunda), fitur hasil desain ulang yang belum tercatat ditambahkan, keterangan dashboard statistik dibetulkan.
 - 2026-11-29 · Panel petugas dibangun ulang dari mockup: sidebar, dasbor admin (grafik batang CSS) dan dasbor operator "Pekerjaan hari ini" (tab kerja, belum diambil, peringatan sistem), daftar & detail pengajuan (panel Keputusan), antrean TTD (cetak sekaligus ZIP, serah terima dengan hubungan penerima) + versi HP Kepala Desa, akun warga (kartu) & detail (reset sandi di kartu), buku agenda, catat manual (nomor otomatis dari pola), warga datang langsung (Simpan dan setujui, nomor WA kontak), pengumuman (sakelar), jenis surat (kartu) + ubah (tab), tinjau template, kode isian, penandatangan, akun staf, log aktivitas (saringan petugas/aksi/tanggal), status sistem, pengaturan desa. Chart.js dihapus. 119 test.

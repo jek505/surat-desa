@@ -14,6 +14,7 @@
             ['staff.citizens.index', 'Akun warga', 'id-card', 'staff.citizens.*', $navCounts['accounts'] ?? 0, [Role::Admin, Role::Operator]],
             ['staff.agenda.index', 'Buku agenda', 'book', 'staff.agenda.*', null, $all],
             ['staff.announcements.index', 'Pengumuman', 'megaphone', 'staff.announcements.*', null, [Role::Admin, Role::Operator]],
+            ['staff.surveys', 'Survei kepuasan', 'star', 'staff.surveys', null, $all],
         ]],
         ['Pengaturan', [
             ['staff.letter-types.index', 'Jenis surat & template', 'template', 'staff.letter-types.*', null, [Role::Admin]],
