@@ -135,8 +135,33 @@ class DocumentRenderer
         }
 
         Log::error('Konversi LibreOffice tidak menghasilkan file', ['attempts' => $errors]);
+        // Berkas sementara yang gagal dikonversi jangan sampai menumpuk.
+        if (str_starts_with((string) realpath($dir), (string) realpath(storage_path('app/tmp')).DIRECTORY_SEPARATOR)) {
+            File::deleteDirectory($dir);
+        }
 
         throw new RuntimeException('Konversi dokumen gagal. Pastikan LibreOffice terpasang, tidak sedang terbuka, dan LIBREOFFICE_PATH di .env benar. Detail ada di storage/logs/laravel.log.');
+    }
+
+    /**
+     * Variabel lingkungan untuk LibreOffice. `php artisan serve` (dan `composer dev`)
+     * hanya meneruskan sebagian variabel ke server web, sehingga di Windows TEMP/TMP
+     * dan USERPROFILE hilang dan LibreOffice gagal menulis PDF ("Io Write Code 16").
+     * Folder sementara diisi ke storage agar selalu ada dan bisa ditulis.
+     */
+    private function processEnv(): array
+    {
+        $tmp = storage_path('app/tmp');
+        File::ensureDirectoryExists($tmp);
+
+        $env = ['TEMP' => $tmp, 'TMP' => $tmp, 'TMPDIR' => $tmp];
+        foreach (['USERPROFILE', 'HOME', 'APPDATA', 'LOCALAPPDATA'] as $key) {
+            if (getenv($key) === false || getenv($key) === '') {
+                $env[$key] = $tmp;
+            }
+        }
+
+        return $env;
     }
 
     /** Jalankan satu percobaan konversi. Mengembalikan null bila berhasil, atau info kegagalan. */
@@ -150,7 +175,7 @@ class DocumentRenderer
         array_push($command, '--headless', '--norestore', '--nolockcheck', '--nodefault', '--nologo',
             '--convert-to', $format, '--outdir', $dir, $source);
 
-        $process = new Process($command);
+        $process = new Process($command, null, $this->processEnv());
         $process->setTimeout(config('suratdesa.convert_timeout'));
 
         try {
