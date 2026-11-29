@@ -57,7 +57,8 @@ it('data isian dihapus 7 hari setelah selesai, buku agenda tetap', function () {
     $request = newRequest();
     $workflow->approve($request, $operator);
     $request->refresh();
-    $workflow->markSigned($request, $operator);
+    $workflow->markPrinted($request, $operator);
+    $workflow->markSigned($request->refresh(), $operator);
     $workflow->handOver($request->refresh(), $operator, 'Budi');
 
     Carbon::setTestNow(now()->addDays(6));

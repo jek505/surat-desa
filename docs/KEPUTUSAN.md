@@ -3,6 +3,14 @@
 Setiap keputusan penting dicatat di sini beserta tanggal dan alasannya.
 Keputusan terbaru di paling atas.
 
+## 2026-11-29 · Tanda tangan setelah cetak, dan cetak ulang
+
+| Topik | Keputusan | Alasan |
+|---|---|---|
+| Urutan cetak → tanda tangan | "Tandai sudah ditandatangani" hanya untuk surat berstatus Menunggu TTD (sudah dicetak). Surat Disetujui yang belum dicetak ditolak dengan pesan "belum dicetak", baik dari detail pengajuan maupun antrean TTD (Kepala Desa dan operator) | Tanda tangan basah dilakukan di kertas, jadi tidak mungkin terjadi sebelum surat dicetak. Sebelumnya sistem mengisi `printed_at` otomatis saat ditandai, sehingga log mencatat cetak yang tidak pernah terjadi dan surat bisa "siap diambil" tanpa ada kertasnya |
+| Antrean TTD | Surat Disetujui tetap tampil dengan lencana "Belum dicetak" (operator) atau sebagai catatan jumlah (Kepala Desa), tetapi tidak bisa dicentang untuk ditandai. Bila pilihan campuran, yang belum dicetak dilewati dan disebut jumlahnya | Petugas tetap melihat pekerjaan yang tertunda tanpa bisa melompati tahap cetak |
+| Cetak ulang | Tombol "Cetak ulang" (PDF bila LibreOffice ada, Word selalu) untuk status Siap diambil dan Selesai, hanya admin/operator, selama surat belum dibatalkan dan data isian belum dihapus retensi. Setiap unduhan tercatat di log dengan keterangan "cetak ulang" | Kertas bisa rusak atau hilang sebelum diserahkan. Status dan nomor surat tidak berubah; tanda tangan pada cetakan ulang tetap harus dibubuhkan lagi di kertas. Setelah retensi 7 hari, cetak ulang tidak mungkin (keputusan retensi tetap) |
+
 ## 2026-11-29 · Logo di kop surat
 
 | Topik | Keputusan | Alasan |

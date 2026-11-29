@@ -33,6 +33,7 @@ it('menampilkan tombol WA siap diambil dan sudah diserahkan', function () {
     $workflow = app(RequestWorkflow::class);
     $request = submitted();
     $workflow->approve($request, $operator);
+    $workflow->markPrinted($request->fresh(), $operator);
     $workflow->markSigned($request->fresh(), $operator);
 
     $this->actingAs($operator)->get("/admin/pengajuan/{$request->code}")

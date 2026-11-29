@@ -175,7 +175,15 @@
                     <button type="button" @click="catatan = catatan === 'tolak' ? '' : 'tolak'" class="tekan mt-3.5 min-h-[46px] w-full rounded-xl border-[1.5px] border-bahaya text-sm font-bold text-bahaya-800" :class="catatan === 'tolak' ? 'bg-bahaya-50' : 'bg-white'">Tolak pengajuan</button>
                 @elseif (in_array($s, [RequestStatus::Approved, RequestStatus::AwaitingSignature], true))
                     <h2 class="text-base font-extrabold">{{ $s === RequestStatus::Approved ? 'Cetak surat' : 'Menunggu tanda tangan' }}</h2>
-                    <p class="mt-1.5 text-sm text-muted">{{ $s === RequestStatus::Approved ? 'Mengunduh pertama kali mengubah status menjadi Menunggu TTD.' : 'Setelah Kepala Desa menandatangani, tandai di sini atau di Antrean TTD.' }}</p>
+                    <p class="mt-1.5 text-sm text-muted">
+                        @if ($s === RequestStatus::AwaitingSignature)
+                            Surat sudah dicetak. Setelah Kepala Desa menandatangani, tandai di sini atau di Antrean TTD.
+                        @elseif ($canManage)
+                            Tanda tangan dilakukan di kertas, jadi cetak dulu. Mengunduh pertama kali mengubah status menjadi Menunggu TTD.
+                        @else
+                            Surat belum dicetak petugas. Tanda tangan bisa dicatat setelah surat dicetak.
+                        @endif
+                    </p>
                     <div class="mt-3.5 flex flex-col gap-2">
                         @if ($canManage && ! $r->letter?->isCancelled())
                             <div class="grid grid-cols-2 gap-2">
@@ -187,10 +195,12 @@
                                 <a href="{{ route('staff.requests.download', [$r, 'docx']) }}" class="tekan inline-flex min-h-[46px] items-center justify-center gap-2 rounded-xl border-[1.5px] border-brand-700 text-sm font-bold no-underline hover:bg-brand-50"><x-icon name="download" class="size-[18px]" stroke-width="2" />Unduh Word</a>
                             </div>
                         @endif
-                        <form method="POST" action="{{ route('staff.requests.sign', $r) }}">
-                            @csrf
-                            <button class="tekan inline-flex min-h-[50px] w-full items-center justify-center gap-2 rounded-xl {{ $canManage ? 'border-[1.5px] border-brand-700 bg-white text-brand-700 hover:bg-brand-50' : 'bg-brand-700 text-white hover:bg-brand-800' }} text-[15px] font-bold"><x-icon name="signature" class="size-[18px]" stroke-width="2" />Tandai sudah ditandatangani</button>
-                        </form>
+                        @if ($s === RequestStatus::AwaitingSignature)
+                            <form method="POST" action="{{ route('staff.requests.sign', $r) }}">
+                                @csrf
+                                <button class="tekan inline-flex min-h-[50px] w-full items-center justify-center gap-2 rounded-xl {{ $canManage ? 'border-[1.5px] border-brand-700 bg-white text-brand-700 hover:bg-brand-50' : 'bg-brand-700 text-white hover:bg-brand-800' }} text-[15px] font-bold"><x-icon name="signature" class="size-[18px]" stroke-width="2" />Tandai sudah ditandatangani</button>
+                            </form>
+                        @endif
                     </div>
                 @elseif ($s === RequestStatus::Ready && $canManage)
                     <h2 class="text-base font-extrabold">Serahkan surat</h2>
@@ -232,6 +242,22 @@
                         <span class="text-xs font-normal text-muted">Ditampilkan ke warga. Pengajuan tidak bisa dilanjutkan.</span>
                         <button class="tekan min-h-11 rounded-[10px] bg-bahaya text-sm font-bold text-white hover:bg-bahaya-800">Tolak pengajuan</button>
                     </form>
+                @endif
+
+                {{-- Cetak ulang: surat rusak/hilang atau perlu salinan. Nomor tetap sama, tercatat di log. --}}
+                @if ($canManage && in_array($s, [RequestStatus::Ready, RequestStatus::Completed], true) && $r->letter && ! $r->letter->isCancelled() && ! $r->isPurged())
+                    <div class="mt-4 border-t border-[#E4E9E5] pt-3.5">
+                        <p class="text-sm font-bold">Cetak ulang</p>
+                        <p class="mt-0.5 text-[13px] text-muted">Untuk surat rusak atau hilang. Nomor tetap {{ $r->letter->number }}; unduhan tercatat di log.</p>
+                        <div class="mt-2.5 grid grid-cols-2 gap-2">
+                            @if ($pdf)
+                                <a href="{{ route('staff.requests.download', [$r, 'pdf']) }}" class="tekan inline-flex min-h-11 items-center justify-center gap-2 rounded-[10px] border-[1.5px] border-brand-700 text-sm font-bold no-underline hover:bg-brand-50"><x-icon name="printer" class="size-[18px]" stroke-width="2" />PDF</a>
+                            @else
+                                <span class="inline-flex min-h-11 items-center justify-center rounded-[10px] bg-[#E4E9E5] text-sm font-bold text-muted" title="LibreOffice belum terpasang">PDF belum bisa</span>
+                            @endif
+                            <a href="{{ route('staff.requests.download', [$r, 'docx']) }}" class="tekan inline-flex min-h-11 items-center justify-center gap-2 rounded-[10px] border-[1.5px] border-brand-700 text-sm font-bold no-underline hover:bg-brand-50"><x-icon name="download" class="size-[18px]" stroke-width="2" />Word</a>
+                        </div>
+                    </div>
                 @endif
 
                 @if ($canManage && in_array($s, [RequestStatus::Approved, RequestStatus::AwaitingSignature, RequestStatus::Ready], true))
