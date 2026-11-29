@@ -29,7 +29,7 @@ class LetterTypeController extends Controller
     public function index(): View
     {
         return view('staff.letter-types.index', [
-            'types' => LetterType::query()->with(['currentVersion', 'signatory'])->withCount(['fields', 'requirements'])->orderBy('sort')->orderBy('name')->get(),
+            'types' => LetterType::query()->with(['currentVersion', 'signatory', 'requirements'])->withCount(['fields'])->orderBy('sort')->orderBy('name')->get(),
         ]);
     }
 

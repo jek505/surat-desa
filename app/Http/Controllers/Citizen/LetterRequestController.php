@@ -26,7 +26,7 @@ class LetterRequestController extends Controller
 
     public function choose(): View
     {
-        return view('citizen.requests.choose', ['types' => LetterType::query()->active()->get()]);
+        return view('citizen.requests.choose', ['types' => LetterType::query()->active()->with('requirements')->get()]);
     }
 
     public function create(Request $request, LetterType $type): View
@@ -73,7 +73,7 @@ class LetterRequestController extends Controller
         $letterRequest = $this->workflow->submit($user, $type, $relationship, $data, $request->input('notes'), LetterForm::files($request, $type));
 
         return redirect()->route('citizen.requests.show', $letterRequest)
-            ->with('success', 'Pengajuan terkirim dengan kode '.$letterRequest->code.'. Pantau progresnya di halaman ini.');
+            ->with('terkirim', true);
     }
 
     public function show(Request $request, LetterRequest $letterRequest): View
@@ -164,10 +164,8 @@ class LetterRequestController extends Controller
         }
 
         $existing = $user->savedPersons()->get()->first(fn (SavedPerson $p) => $p->nik === $data['nik']);
-        if ($existing) {
-            $existing->update($attributes + ['relationship' => $relationship]);
-        } else {
-            $user->savedPersons()->create($attributes + ['relationship' => $relationship]);
-        }
+        // Mencentang "simpan" untuk orang lain = pernyataan izin (lihat teks checkbox di form).
+        $person = $existing ?? $user->savedPersons()->make();
+        $person->forceFill($attributes + ['relationship' => $relationship, 'consent_at' => now()])->save();
     }
 }

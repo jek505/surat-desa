@@ -98,30 +98,38 @@ class LetterRequest extends Model
         return $this->data_purged_at !== null;
     }
 
-    /** Tautan WhatsApp ke pemilik akun dengan pesan sesuai status. */
+    /** Nomor WhatsApp untuk kabar: pemilik akun, atau nomor yang dicatat petugas untuk warga datang langsung. */
+    public function contactPhone(): ?string
+    {
+        return $this->user?->phone ?? ($this->isPurged() ? null : ($this->data['contact_phone'] ?? null));
+    }
+
+    /** Tautan WhatsApp ke pemilik akun (atau kontak warga datang langsung) dengan pesan sesuai status. */
     public function whatsappUrl(): ?string
     {
-        if (! $this->user) {
+        $phone = $this->contactPhone();
+        if (! $phone) {
             return null;
         }
 
+        $name = $this->user?->name ?? $this->subject_name;
         $village = Setting::get('village_name');
         $type = $this->letterType->name;
         $who = "surat {$type} atas nama {$this->subject_name} (kode {$this->code})";
 
         $message = match ($this->status) {
-            RequestStatus::Ready => "Halo {$this->user->name}, {$who} sudah selesai dan siap diambil di kantor {$village}. "
+            RequestStatus::Ready => "Halo {$name}, {$who} sudah selesai dan siap diambil di kantor {$village}. "
                 .'Jam layanan: '.Setting::get('service_hours').'. Sebutkan kode pengajuan kepada petugas. Terima kasih.',
-            RequestStatus::Completed => "Halo {$this->user->name}, {$who} sudah diserahkan"
+            RequestStatus::Completed => "Halo {$name}, {$who} sudah diserahkan"
                 .($this->letter?->recipient_name ? " kepada {$this->letter->recipient_name}" : '')
                 .". Terima kasih telah menggunakan layanan surat {$village}.",
-            RequestStatus::NeedsRevision => "Halo {$this->user->name}, {$who} perlu diperbaiki: {$this->revision_note}. "
-                .'Silakan buka menu pengajuan di aplikasi layanan surat untuk memperbaikinya.',
-            RequestStatus::Rejected => "Halo {$this->user->name}, mohon maaf {$who} tidak dapat diproses. Alasan: {$this->rejection_reason}.",
-            default => "Halo {$this->user->name}, kami dari kantor {$village} terkait {$who}.",
+            RequestStatus::NeedsRevision => "Halo {$name}, {$who} perlu diperbaiki: {$this->revision_note}. "
+                .($this->user ? 'Silakan buka menu pengajuan di aplikasi layanan surat untuk memperbaikinya.' : 'Silakan datang ke kantor desa untuk memperbaikinya.'),
+            RequestStatus::Rejected => "Halo {$name}, mohon maaf {$who} tidak dapat diproses. Alasan: {$this->rejection_reason}.",
+            default => "Halo {$name}, kami dari kantor {$village} terkait {$who}.",
         };
 
-        return $this->user->whatsappUrl($message);
+        return 'https://wa.me/'.$phone.'?text='.rawurlencode($message);
     }
 
     /** Label tombol WhatsApp sesuai status. */

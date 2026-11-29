@@ -1,4 +1,6 @@
 import Alpine from 'alpinejs';
+import pemotongGambar from './pemotong-gambar';
+import formSurat, { berkas } from './form-surat';
 
 window.Alpine = Alpine;
 
@@ -11,6 +13,41 @@ Alpine.data('revealNik', (url) => ({
         const res = await fetch(url, { headers: { Accept: 'application/json' } });
         this.nik = (await res.json()).nik;
         this.loading = false;
+    },
+}));
+
+// Pratinjau warna utama desa + cek kontras WCAG terhadap teks putih (aturan sama dengan server).
+Alpine.data('brandColor', (initial) => ({
+    color: initial || '#1E4D3A',
+    lum(hex) {
+        return [1, 3, 5]
+            .map((i) => parseInt(hex.slice(i, i + 2), 16) / 255)
+            .map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4))
+            .reduce((sum, c, i) => sum + c * [0.2126, 0.7152, 0.0722][i], 0);
+    },
+    ratio() {
+        return /^#[0-9a-f]{6}$/i.test(this.color) ? 1.05 / (this.lum(this.color) + 0.05) : 0;
+    },
+    ok() {
+        return this.ratio() >= 4.5;
+    },
+}));
+
+// Formulir pengajuan surat warga (isi → pratinjau → kirim).
+Alpine.store('form', { tahap: 'isi' });
+Alpine.data('formSurat', formSurat);
+Alpine.data('berkas', berkas);
+
+// Unggah foto profil / logo dengan pengaturan letak.
+Alpine.data('pemotongGambar', pemotongGambar);
+
+// Salin teks (kode pengajuan) dengan umpan balik "Tersalin".
+Alpine.data('salin', (text) => ({
+    done: false,
+    async copy() {
+        try { await navigator.clipboard.writeText(text); } catch (e) { /* browser lama: biarkan */ }
+        this.done = true;
+        setTimeout(() => (this.done = false), 1800);
     },
 }));
 
@@ -57,10 +94,5 @@ document.addEventListener('invalid', (e) => {
 ['input', 'change'].forEach((type) => document.addEventListener(type, (e) => {
     if (e.target.setCustomValidity) e.target.setCustomValidity('');
 }, true));
-
-// Grafik dasbor petugas dimuat hanya di halaman yang membutuhkannya.
-if (document.querySelector('[data-chart]')) {
-    import('./charts').then((m) => m.renderCharts());
-}
 
 Alpine.start();

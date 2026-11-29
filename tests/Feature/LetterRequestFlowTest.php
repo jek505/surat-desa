@@ -5,6 +5,7 @@ use App\Enums\RequestStatus;
 use App\Models\LetterRequest;
 use App\Models\Setting;
 use App\Models\User;
+use App\Services\RequestWorkflow;
 use App\Support\Roman;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
@@ -31,9 +32,9 @@ it('menjalankan alur lengkap dari pengajuan sampai selesai', function () {
         ->and($request->letter->number)->toBe('470/001/DESA-DEMO/'.Roman::month(now()->month).'/'.now()->year)
         ->and($request->letter_type_version_id)->not->toBeNull();
 
-    // 3. Unduh PDF -> Menunggu TTD
-    $response = $this->actingAs($operator)->get("/admin/pengajuan/{$request->code}/unduh/pdf");
-    $response->assertOk()->assertHeader('content-type', 'application/pdf');
+    // 3. Unduh untuk dicetak -> Menunggu TTD (Word tidak butuh LibreOffice; PDF diuji terpisah)
+    $response = $this->actingAs($operator)->get("/admin/pengajuan/{$request->code}/unduh/docx");
+    $response->assertOk()->assertHeader('content-type', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document');
     expect($request->fresh()->status)->toBe(RequestStatus::AwaitingSignature);
 
     // 4. Kepala desa menandai sudah ditandatangani (sekaligus)
@@ -41,7 +42,7 @@ it('menjalankan alur lengkap dari pengajuan sampai selesai', function () {
     expect($request->fresh()->status)->toBe(RequestStatus::Ready);
 
     // Dashboard warga menampilkan siap diambil
-    $this->actingAs($citizen)->get('/beranda')->assertSee('Siap Diambil')->assertSee($request->code);
+    $this->actingAs($citizen)->get('/beranda')->assertSee('Siap diambil')->assertSee($request->code);
 
     // 5. Penyerahan (diwakilkan)
     $this->actingAs($operator)->post("/admin/pengajuan/{$request->code}/serahkan", ['recipient' => 'Ani (istri)'])->assertRedirect();
@@ -152,6 +153,20 @@ it('operator membuat pengajuan offline', function () {
     expect($request->user_id)->toBeNull()->and($request->created_by)->toBe($operator->id);
 });
 
+it('pengajuan datang langsung bisa langsung disetujui dan dikabari lewat nomor WA yang dicatat', function () {
+    $operator = User::factory()->operator()->create();
+
+    $this->actingAs($operator)->post('/admin/pengajuan-offline/domisili', personData(['contact_phone' => '0812-7777-1234', 'approve' => '1']))->assertRedirect();
+    $request = LetterRequest::query()->firstOrFail();
+    expect($request->status)->toBe(RequestStatus::Approved)
+        ->and($request->contactPhone())->toBe('6281277771234')
+        ->and($request->whatsappUrl())->toStartWith('https://wa.me/6281277771234');
+
+    // Koreksi data tidak menghapus nomor kontak.
+    $this->actingAs($operator)->put("/admin/pengajuan/{$request->code}", personData(['name' => 'Budi S.']))->assertRedirect();
+    expect($request->fresh()->contactPhone())->toBe('6281277771234');
+});
+
 it('koreksi data setelah disetujui tetap memakai nomor yang sama', function () {
     $operator = User::factory()->operator()->create();
     $this->actingAs(warga())->post('/ajukan/domisili', personData());
@@ -173,7 +188,41 @@ it('pratinjau warga berupa gambar tanpa nomor surat', function () {
 
     $this->actingAs($citizen)->get("/pengajuan/{$request->code}/pratinjau")
         ->assertOk()->assertHeader('content-type', 'image/png');
+})->skip(fn () => tanpaLibreOffice(), ALASAN_LIBREOFFICE);
 
-    // Warga tidak bisa mengunduh PDF dari panel staf
+it('warga tidak bisa mengunduh PDF dari panel petugas', function () {
+    $citizen = warga();
+    $this->actingAs($citizen)->post('/ajukan/domisili', personData());
+    $request = LetterRequest::query()->firstOrFail();
+
     $this->actingAs($citizen)->get("/admin/pengajuan/{$request->code}/unduh/pdf")->assertForbidden();
+});
+
+it('petugas mengunduh PDF final surat yang disetujui', function () {
+    $operator = User::factory()->operator()->create();
+    $this->actingAs(warga())->post('/ajukan/domisili', personData());
+    $request = LetterRequest::query()->firstOrFail();
+    $this->actingAs($operator)->post("/admin/pengajuan/{$request->code}/setujui");
+
+    $this->actingAs($operator)->get("/admin/pengajuan/{$request->code}/unduh/pdf")
+        ->assertOk()->assertHeader('content-type', 'application/pdf');
+    expect($request->fresh()->status)->toBe(RequestStatus::AwaitingSignature);
+})->skip(fn () => tanpaLibreOffice(), ALASAN_LIBREOFFICE);
+
+it('mencetak beberapa surat sekaligus dalam satu berkas ZIP dan mencatat penerima beserta hubungannya', function () {
+    $operator = User::factory()->operator()->create();
+    $workflow = app(RequestWorkflow::class);
+    $a = submitted();
+    $b = submitted();
+    $workflow->approve($a, $operator);
+    $workflow->approve($b, $operator);
+
+    $this->actingAs($operator)->post('/admin/antrean-ttd/cetak', ['ids' => [$a->id, $b->id]])
+        ->assertOk()->assertHeader('content-type', 'application/zip');
+    expect($a->fresh()->status)->toBe(RequestStatus::AwaitingSignature)
+        ->and($b->fresh()->status)->toBe(RequestStatus::AwaitingSignature);
+
+    $workflow->markSigned($a->fresh(), $operator);
+    $this->actingAs($operator)->post("/admin/pengajuan/{$a->code}/serahkan", ['recipient' => 'Ani', 'relation' => 'istri pemohon'])->assertRedirect();
+    expect($a->fresh()->letter->recipient_name)->toBe('Ani (istri pemohon)');
 });

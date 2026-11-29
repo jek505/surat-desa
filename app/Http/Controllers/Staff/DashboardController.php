@@ -12,31 +12,63 @@ use App\Models\LetterRequest;
 use App\Models\LetterType;
 use App\Models\Setting;
 use App\Models\User;
+use App\Services\SystemStatus;
+use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Illuminate\View\View;
 
 class DashboardController extends Controller
 {
-    public function __invoke(): View
+    public function __invoke(Request $request, SystemStatus $system): View
     {
-        $counts = LetterRequest::query()->select('status', DB::raw('count(*) as total'))->groupBy('status')->pluck('total', 'status');
-
+        $user = $request->user();
         $reminderDays = Setting::int('pickup_reminder_days');
-        $notPickedUp = LetterRequest::query()->with(['letterType', 'user'])
+        $notPickedUp = LetterRequest::query()->with(['letterType', 'user', 'histories'])
             ->where('status', RequestStatus::Ready)
             ->whereHas('histories', fn ($q) => $q->where('to_status', RequestStatus::Ready)->where('created_at', '<=', now()->subDays($reminderDays)))
             ->get();
 
-        return view('staff.dashboard', [
-            'counts' => $counts,
-            'pendingAccounts' => User::query()->where('role', Role::Warga)->where('status', AccountStatus::Pending)->count(),
+        // Peringatan sistem paling penting (error lebih dulu daripada peringatan).
+        $issue = collect($system->checks())->filter(fn ($c) => in_array($c['level'], ['error', 'warn'], true))
+            ->sortBy(fn ($c) => $c['level'] === 'error' ? 0 : 1)->first();
+
+        $common = [
             'kpi' => $this->kpi(),
-            'charts' => ['trend' => $this->trend(), 'perType' => $this->perType()],
             'notPickedUp' => $notPickedUp,
             'reminderDays' => $reminderDays,
-            'latest' => LetterRequest::query()->with('letterType')->where('status', RequestStatus::Submitted)->oldest()->take(5)->get(),
+            'issue' => $issue,
+        ];
+
+        if ($user->hasRole(Role::Operator)) {
+            return view('staff.dashboard-operator', $common + ['tabs' => $this->workTabs($reminderDays)]);
+        }
+
+        $counts = LetterRequest::query()->select('status', DB::raw('count(*) as total'))->groupBy('status')->pluck('total', 'status');
+        $submitted = LetterRequest::query()->where('status', RequestStatus::Submitted);
+
+        return view('staff.dashboard', $common + [
+            'counts' => $counts,
+            'oldSubmitted' => (clone $submitted)->where('created_at', '<=', now()->subDays(2))->count(),
+            'pendingAccounts' => User::query()->where('role', Role::Warga)->where('status', AccountStatus::Pending)->count(),
+            'trend' => $this->trend(),
+            'perType' => $this->perType(),
         ]);
+    }
+
+    /** Daftar kerja operator per tab, dari yang paling lama menunggu. */
+    private function workTabs(int $reminderDays): array
+    {
+        $req = fn (array $statuses) => LetterRequest::query()->with(['letterType', 'user', 'letter', 'histories'])
+            ->whereIn('status', $statuses)->oldest('updated_at')->take(50)->get();
+
+        return [
+            'periksa' => ['label' => 'Perlu diperiksa', 'items' => $req([RequestStatus::Submitted]), 'aksi' => 'Periksa', 'merah' => 3],
+            'akun' => ['label' => 'Akun baru', 'items' => User::query()->where('role', Role::Warga)->where('status', AccountStatus::Pending)->oldest()->take(50)->get(), 'aksi' => 'Aktivasi', 'merah' => 3],
+            'ttd' => ['label' => 'Menunggu tanda tangan', 'items' => $req([RequestStatus::Approved, RequestStatus::AwaitingSignature]), 'aksi' => 'Cetak', 'merah' => 3],
+            'siap' => ['label' => 'Siap diambil', 'items' => $req([RequestStatus::Ready]), 'aksi' => 'Serahkan', 'merah' => $reminderDays],
+        ];
     }
 
     /** Surat terbit bulan ini vs bulan lalu, dan rata-rata lama proses. */
@@ -62,37 +94,27 @@ class DashboardController extends Controller
         ];
     }
 
-    /** Pengajuan masuk dan surat terbit per bulan, 12 bulan terakhir. */
+    /** Surat terbit per bulan, 12 bulan terakhir. */
     private function trend(): array
     {
         $start = now()->startOfMonth()->subMonths(11);
-        $months = collect(range(0, 11))->map(fn ($i) => $start->copy()->addMonths($i));
-
-        $submitted = LetterRequest::query()->where('created_at', '>=', $start)->pluck('created_at')
-            ->countBy(fn (Carbon $d) => $d->format('Y-m'));
         $issued = Letter::query()->where('status', LetterStatus::Active)->where('issued_on', '>=', $start)->pluck('issued_on')
             ->countBy(fn (Carbon $d) => $d->format('Y-m'));
 
-        return [
-            'labels' => $months->map(fn (Carbon $m) => $m->translatedFormat('M y'))->all(),
-            'submitted' => $months->map(fn (Carbon $m) => $submitted[$m->format('Y-m')] ?? 0)->all(),
-            'issued' => $months->map(fn (Carbon $m) => $issued[$m->format('Y-m')] ?? 0)->all(),
-        ];
+        return collect(range(0, 11))->map(fn ($i) => $start->copy()->addMonths($i))
+            ->map(fn (Carbon $m) => ['label' => $m->translatedFormat('M'), 'nama' => $m->translatedFormat('F Y'), 'n' => (int) ($issued[$m->format('Y-m')] ?? 0)])
+            ->all();
     }
 
-    /** Surat terbit per jenis sepanjang tahun ini, terbanyak di atas. */
+    /** Surat terbit per jenis pada bulan ini, terbanyak di atas. */
     private function perType(): array
     {
-        $rows = Letter::query()->where('status', LetterStatus::Active)->whereYear('issued_on', now()->year)
+        $rows = Letter::query()->where('status', LetterStatus::Active)
+            ->whereBetween('issued_on', [now()->startOfMonth(), now()->endOfMonth()])
             ->select('letter_type_id', DB::raw('count(*) as total'))->groupBy('letter_type_id')
-            ->pluck('total', 'letter_type_id');
-
+            ->pluck('total', 'letter_type_id')->sortDesc();
         $types = LetterType::query()->whereIn('id', $rows->keys())->pluck('name', 'id');
-        $sorted = $rows->sortDesc();
 
-        return [
-            'labels' => $sorted->keys()->map(fn ($id) => $types[$id] ?? '-')->values()->all(),
-            'values' => $sorted->values()->map(fn ($v) => (int) $v)->all(),
-        ];
+        return $rows->map(fn ($n, $id) => ['nama' => Str::after($types[$id] ?? '-', 'Surat '), 'n' => (int) $n])->values()->all();
     }
 }

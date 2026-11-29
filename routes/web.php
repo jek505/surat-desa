@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\Route;
 
 // Halaman publik
 Route::get('/', [PublicController::class, 'home'])->name('home');
+Route::get('/logo-desa', [PublicController::class, 'logo'])->name('public.logo');
 Route::get('/syarat-surat', [PublicController::class, 'requirements'])->name('public.requirements');
 Route::get('/kebijakan-privasi', [PublicController::class, 'privacy'])->name('public.privacy');
 Route::get('/cek-surat', [PublicController::class, 'verifyForm'])->name('public.verify');
@@ -31,7 +32,14 @@ Route::middleware('auth')->group(function () {
 // Portal warga
 Route::middleware(['auth', 'password.changed', 'role:'.Role::Warga->value])->name('citizen.')->group(function () {
     Route::get('/beranda', Citizen\DashboardController::class)->name('dashboard');
-    Route::view('/akun', 'citizen.account')->name('account');
+    Route::get('/akun', [Citizen\AccountController::class, 'show'])->name('account');
+    Route::get('/akun/foto', [Citizen\AccountController::class, 'photo'])->name('account.photo');
+    Route::post('/akun/foto', [Citizen\AccountController::class, 'uploadPhoto'])->middleware('throttle:10,1')->name('account.photo.store');
+    Route::delete('/akun/foto', [Citizen\AccountController::class, 'destroyPhoto'])->name('account.photo.destroy');
+    Route::put('/akun/nomor-wa', [Citizen\AccountController::class, 'updatePhone'])->middleware('throttle:5,1')->name('account.phone');
+    Route::get('/akun/data-saya', [Citizen\AccountController::class, 'data'])->name('account.data');
+    Route::get('/akun/data-saya/unduh', [Citizen\AccountController::class, 'export'])->middleware('throttle:5,1')->name('account.export');
+    Route::delete('/akun', [Citizen\AccountController::class, 'destroy'])->middleware('throttle:5,1')->name('account.destroy');
 
     Route::middleware('active')->group(function () {
         Route::get('/ajukan', [Citizen\LetterRequestController::class, 'choose'])->name('requests.choose');
@@ -71,8 +79,13 @@ Route::prefix('admin')->name('staff.')->middleware(['auth', 'password.changed', 
         Route::post('/warga/{user}/aktifkan', [Staff\CitizenController::class, 'activate'])->name('citizens.activate');
         Route::post('/warga/{user}/tolak', [Staff\CitizenController::class, 'reject'])->name('citizens.reject');
         Route::post('/warga/{user}/reset-sandi', [Staff\CitizenController::class, 'resetPassword'])->name('citizens.reset');
+        Route::put('/warga/{user}/nomor-wa', [Staff\CitizenController::class, 'changePhone'])->name('citizens.phone');
+        Route::get('/warga/{user}/foto', [Staff\CitizenController::class, 'photo'])->name('citizens.photo');
+        Route::delete('/warga/{user}/foto', [Staff\CitizenController::class, 'destroyPhoto'])->name('citizens.photo.destroy');
         Route::get('/warga/{user}/nik', [Staff\CitizenController::class, 'revealNik'])->name('citizens.nik');
         Route::put('/warga/{user}/identitas', [Staff\CitizenController::class, 'updateIdentity'])->name('citizens.identity');
+
+        Route::post('/antrean-ttd/cetak', [Staff\SignatureQueueController::class, 'print'])->name('signatures.print');
 
         Route::get('/pengajuan-offline', [Staff\RequestController::class, 'chooseOffline'])->name('requests.offline');
         Route::get('/pengajuan-offline/{type:code}', [Staff\RequestController::class, 'createOffline'])->name('requests.offline.create');
@@ -92,6 +105,7 @@ Route::prefix('admin')->name('staff.')->middleware(['auth', 'password.changed', 
         Route::post('/agenda/manual', [Staff\AgendaController::class, 'storeManual'])->name('agenda.manual.store');
         Route::post('/agenda/{letter}/batal', [Staff\AgendaController::class, 'cancelManual'])->name('agenda.cancel');
 
+        Route::patch('/pengumuman/{announcement}/aktif', [Staff\AnnouncementController::class, 'toggle'])->name('announcements.toggle');
         Route::resource('pengumuman', Staff\AnnouncementController::class)->only(['index', 'store', 'update', 'destroy'])
             ->parameters(['pengumuman' => 'announcement'])->names('announcements');
     });
@@ -131,5 +145,8 @@ Route::prefix('admin')->name('staff.')->middleware(['auth', 'password.changed', 
         Route::put('/pengaturan/counter', [Staff\SettingController::class, 'updateCounter'])->name('settings.counter');
 
         Route::get('/log', Staff\ActivityLogController::class)->name('logs');
+        Route::get('/status-sistem', Staff\SystemStatusController::class)->name('system');
+        Route::post('/pengaturan/logo', [Staff\SettingController::class, 'uploadLogo'])->name('settings.logo');
+        Route::delete('/pengaturan/logo', [Staff\SettingController::class, 'removeLogo'])->name('settings.logo.remove');
     });
 });

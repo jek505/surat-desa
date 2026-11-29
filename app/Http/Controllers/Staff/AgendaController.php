@@ -5,7 +5,9 @@ namespace App\Http\Controllers\Staff;
 use App\Enums\LetterStatus;
 use App\Http\Controllers\Controller;
 use App\Models\Letter;
+use App\Models\LetterCounter;
 use App\Models\LetterType;
+use App\Models\Setting;
 use App\Services\ActivityLogger;
 use App\Services\LetterNumberService;
 use Illuminate\Database\Eloquent\Builder;
@@ -45,28 +47,53 @@ class AgendaController extends Controller
         }, 'buku-agenda-'.now()->format('Ymd').'.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);
     }
 
-    public function createManual(): View
+    public function createManual(LetterNumberService $numbers): View
     {
-        return view('staff.agenda.manual', ['types' => LetterType::query()->orderBy('name')->get()]);
+        $types = LetterType::query()->orderBy('name')->get();
+        $year = now()->year;
+        $counters = LetterCounter::query()->where('year', $year)->pluck('last_number', 'scope');
+
+        return view('staff.agenda.manual', [
+            'types' => $types,
+            'year' => $year,
+            // Nomor urut terakhir per jenis surat (bila penghitung per jenis) atau satu penghitung bersama.
+            'last' => $types->mapWithKeys(fn ($t) => [$t->id => (int) ($counters[$numbers->scope($t)] ?? 0)]),
+            'pattern' => [
+                'pola' => Setting::get('number_pattern'),
+                'padding' => max(1, Setting::int('number_padding')),
+                'kode_desa' => Setting::get('village_code'),
+                'kode' => $types->mapWithKeys(fn ($t) => [$t->id => $t->classification_code]),
+            ],
+        ]);
     }
 
     public function storeManual(Request $request, LetterNumberService $numbers): RedirectResponse
     {
         $data = $request->validate([
             'letter_type_id' => ['required', 'exists:letter_types,id'],
-            'number' => ['required', 'string', 'max:100', 'unique:letters,number'],
+            'number' => ['nullable', 'string', 'max:100', 'unique:letters,number'],
             'sequence' => ['required', 'integer', 'min:1'],
             'issued_on' => ['required', 'date', 'before_or_equal:today'],
             'subject_name' => ['required', 'string', 'max:150'],
             'signatory_name' => ['nullable', 'string', 'max:150'],
             'signatory_title' => ['nullable', 'string', 'max:150'],
+            'reason' => ['nullable', 'string', 'max:255'],
         ], ['number.unique' => 'Nomor surat ini sudah ada di buku agenda.'], [
             'letter_type_id' => 'jenis surat', 'number' => 'nomor surat', 'sequence' => 'nomor urut',
             'issued_on' => 'tanggal surat', 'subject_name' => 'nama',
         ]);
 
-        $type = LetterType::query()->findOrFail($data['letter_type_id']);
+        $type = LetterType::query()->with('signatory')->findOrFail($data['letter_type_id']);
         $date = Carbon::parse($data['issued_on']);
+        // Nomor lengkap disusun dari pola penomoran bila tidak diisi sendiri.
+        $data['number'] = filled($data['number'] ?? null) ? $data['number'] : $numbers->format($type, (int) $data['sequence'], $date);
+        if (Letter::query()->where('number', $data['number'])->exists()) {
+            return back()->withInput()->withErrors(['number' => 'Nomor surat '.$data['number'].' sudah ada di buku agenda.']);
+        }
+        $data['signatory_name'] = $data['signatory_name'] ?? $type->signatory?->name;
+        $data['signatory_title'] = $data['signatory_title'] ?? $type->signatory?->title;
+        $reason = $data['reason'] ?? null;
+        unset($data['reason']);
 
         try {
             $numbers->registerManual($type, $data['number'], (int) $data['sequence'], $date);
@@ -80,7 +107,7 @@ class AgendaController extends Controller
             'is_manual' => true,
             'created_by' => $request->user()->id,
         ]);
-        ActivityLogger::log('letter.manual', "Surat manual {$letter->number} dicatat", $letter);
+        ActivityLogger::log('letter.manual', "Surat manual {$letter->number} dicatat", $letter, array_filter(['alasan' => $reason]));
 
         return redirect()->route('staff.agenda.index')->with('success', 'Surat manual dicatat di buku agenda.');
     }

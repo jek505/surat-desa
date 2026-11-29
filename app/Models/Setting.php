@@ -25,6 +25,8 @@ class Setting extends Model
         'village_address' => 'Jl. Contoh No. 1',
         'postal_code' => '00000',
         'service_hours' => 'Senin–Jumat, 08.00–15.00 WIB',
+        'village_whatsapp' => null,
+        'brand_color' => '#1E4D3A',
         'logo_path' => null,
         'number_pattern' => '{kode}/{urut}/{kode_desa}/{bulan_romawi}/{tahun}',
         'number_padding' => '3',

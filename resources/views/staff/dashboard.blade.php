@@ -1,138 +1,75 @@
+{{-- Mockup "Dasbor admin" (juga dipakai Kepala Desa) --}}
 @php
     use App\Enums\RequestStatus;
     use App\Enums\Role;
-    $canManage = auth()->user()->hasRole(Role::Admin, Role::Operator);
+    $user = auth()->user();
+    $canManage = $user->hasRole(Role::Admin, Role::Operator);
+    $siap = $counts[RequestStatus::Ready->value] ?? 0;
     $tiles = [
-        ['Pengajuan baru', $counts[RequestStatus::Submitted->value] ?? 0, 'perlu diperiksa', route('staff.requests.index', ['status' => 'submitted']), 'text-blue-700'],
-        ['Menunggu tanda tangan', ($counts[RequestStatus::Approved->value] ?? 0) + ($counts[RequestStatus::AwaitingSignature->value] ?? 0), 'sudah bernomor', route('staff.signatures.index'), 'text-indigo-700'],
-        ['Siap diambil', $counts[RequestStatus::Ready->value] ?? 0, 'menunggu warga', route('staff.signatures.index'), 'text-green-700'],
-        ['Akun menunggu aktivasi', $pendingAccounts, 'perlu dicek', $canManage ? route('staff.citizens.index') : null, 'text-amber-700'],
+        ['Pengajuan baru', $counts[RequestStatus::Submitted->value] ?? 0, $oldSubmitted ? $oldSubmitted.' menunggu lebih dari 2 hari' : 'perlu diperiksa', route('staff.requests.index', ['status' => 'submitted']), 'inbox'],
+        ['Menunggu tanda tangan', ($counts[RequestStatus::Approved->value] ?? 0) + ($counts[RequestStatus::AwaitingSignature->value] ?? 0), 'sudah bernomor', route('staff.signatures.index'), 'edit'],
+        ['Siap diambil', $siap, $notPickedUp->count() ? $notPickedUp->count().' lebih dari '.$reminderDays.' hari' : 'menunggu warga', route('staff.signatures.index', ['tab' => 'ambil']), 'check-circle'],
+        ['Akun menunggu aktivasi', $pendingAccounts, 'perlu dicek', $canManage ? route('staff.citizens.index') : null, 'id-card'],
     ];
-    $trend = $charts['trend'];
-    $perType = $charts['perType'];
+    $max = max(1, collect($trend)->max('n'));
+    $maxType = max(1, collect($perType)->max('n'));
+    $bulanIni = now()->translatedFormat('F');
 @endphp
-<x-layouts.staff title="Dasbor">
-    <h2 class="text-xs font-semibold uppercase tracking-wide text-slate-500">Pekerjaan saat ini</h2>
-    <div class="mt-2 grid grid-cols-2 gap-3 xl:grid-cols-4">
-        @foreach ($tiles as [$label, $value, $hint, $url, $color])
-            <a @if ($url) href="{{ $url }}" @endif class="card block p-4 {{ $url ? 'hover:border-brand-500' : '' }}">
-                <p class="text-sm text-slate-500">{{ $label }}</p>
-                <p class="mt-1 text-3xl font-bold tabular-nums {{ $color }}">{{ $value }}</p>
-                <p class="text-xs text-slate-400">{{ $hint }}</p>
+<x-layouts.staff title="Dasbor" :eyebrow="now()->translatedFormat('l, j F Y')">
+    @if ($issue && $user->hasRole(Role::Admin))
+        <x-staff.peringatan-sistem :issue="$issue" class="mb-7" />
+    @endif
+
+    <h2 class="text-[13px] font-bold tracking-[0.06em] text-muted uppercase">Pekerjaan saat ini</h2>
+    <div class="mt-2.5 grid grid-cols-[repeat(auto-fit,minmax(190px,1fr))] gap-3">
+        @foreach ($tiles as $i => [$label, $value, $hint, $url, $icon])
+            <a @if ($url) href="{{ $url }}" @endif class="kartu-garis baris flex flex-col gap-1 rounded-[14px] border-[1.5px] border-line bg-white p-4 text-ink no-underline hover:text-ink" style="animation-delay: {{ $i * 50 }}ms">
+                <span class="flex items-center gap-2 text-sm text-[#3B4740]"><x-icon :name="$icon" class="size-[18px] text-brand-700" stroke-width="2" />{{ $label }}</span>
+                <span class="font-mono text-[34px] leading-[1.1] font-bold">{{ $value }}</span>
+                <span class="text-[13px] text-muted">{{ $hint }}</span>
             </a>
         @endforeach
     </div>
 
-    <h2 class="mt-6 text-xs font-semibold uppercase tracking-wide text-slate-500">Kinerja layanan</h2>
-    <div class="mt-2 grid gap-3 sm:grid-cols-2">
-        <div class="card p-4">
-            <p class="text-sm text-slate-500">Surat terbit bulan ini</p>
-            <p class="mt-1 flex items-baseline gap-2">
-                <span class="text-3xl font-bold tabular-nums text-slate-900">{{ $kpi['issued_this_month'] }}</span>
-                @php $delta = $kpi['issued_delta']; @endphp
-                <span class="text-sm font-medium {{ $delta > 0 ? 'text-green-700' : ($delta < 0 ? 'text-red-700' : 'text-slate-500') }}">
-                    {{ $delta > 0 ? '▲ '.$delta : ($delta < 0 ? '▼ '.abs($delta) : '= 0') }} dari bulan lalu
-                </span>
-            </p>
-        </div>
-        <div class="card p-4">
-            <p class="text-sm text-slate-500">Rata-rata lama proses</p>
-            <p class="mt-1 flex items-baseline gap-2">
-                <span class="text-3xl font-bold tabular-nums text-slate-900">{{ $kpi['avg_days'] ?? '–' }}</span>
-                <span class="text-sm text-slate-500">{{ $kpi['avg_days'] !== null ? 'hari' : '' }}</span>
-            </p>
-            <p class="text-xs text-slate-400">Dari pengajuan masuk sampai ditandatangani, {{ $kpi['avg_sample'] }} surat dalam 90 hari terakhir</p>
-        </div>
-    </div>
-
-    @if ($notPickedUp->isNotEmpty())
-        <div class="mt-6 rounded-xl border border-amber-200 bg-amber-50 p-5">
-            <h2 class="font-semibold text-amber-900">Pengingat: surat belum diambil lebih dari {{ $reminderDays }} hari</h2>
-            <ul class="mt-2 space-y-2 text-sm text-amber-900">
-                @foreach ($notPickedUp as $r)
-                    <li class="flex flex-wrap items-center gap-2">
-                        <a href="{{ route('staff.requests.show', $r) }}" class="font-mono underline">{{ $r->code }}</a>
-                        <span>· {{ $r->letterType->name }} · {{ $r->subject_name }}</span>
-                        @if ($r->user)
-                            <a href="{{ $r->whatsappUrl() }}" target="_blank" rel="noopener" class="btn btn-sm bg-[#25D366] text-white hover:bg-[#1ebe5a]"><x-icon-wa /> Ingatkan</a>
-                        @endif
-                    </li>
+    <div class="mt-6 flex flex-wrap gap-4">
+        <section class="min-w-0 flex-[3_1_480px] rounded-2xl border-[1.5px] border-line bg-white p-5">
+            <div class="flex flex-wrap items-baseline justify-between gap-2">
+                <h2 class="text-base font-extrabold">Surat terbit per bulan</h2>
+                <span class="text-[13px] text-muted">12 bulan terakhir</span>
+            </div>
+            @php $first = $trend[0]; $last = end($trend); @endphp
+            <div role="img" aria-label="Grafik batang surat terbit per bulan, dari {{ $first['n'] }} di {{ $first['nama'] }} sampai {{ $last['n'] }} di {{ $last['nama'] }}"
+                class="mt-[18px] flex h-[200px] items-end gap-2 border-b-[1.5px] border-ink px-1">
+                @foreach ($trend as $i => $b)
+                    <div class="flex h-full flex-1 flex-col items-center justify-end gap-1">
+                        <span @class(['font-mono text-xs font-bold', 'text-ink' => $loop->last, 'text-muted' => ! $loop->last])>{{ $b['n'] }}</span>
+                        <span @class(['batang w-full max-w-[34px] rounded-t', 'bg-brand-700' => $loop->last, 'bg-brand-300' => ! $loop->last])
+                            style="height: {{ max(2, round($b['n'] / $max * 170)) }}px; animation-delay: {{ $i * 40 }}ms"></span>
+                    </div>
                 @endforeach
-            </ul>
-        </div>
-    @endif
-
-    <section class="mt-6 card p-5">
-        <div class="flex flex-wrap items-end justify-between gap-2">
-            <div>
-                <h2 class="font-semibold">Pengajuan masuk dan surat terbit</h2>
-                <p class="text-xs text-slate-500">Per bulan, 12 bulan terakhir</p>
             </div>
-        </div>
-        <div class="relative mt-4 h-72"><canvas data-chart="trend" role="img" aria-label="Grafik garis pengajuan masuk dan surat terbit per bulan"></canvas></div>
-        <details class="mt-3 text-sm">
-            <summary class="cursor-pointer text-slate-500 hover:text-slate-700">Lihat sebagai tabel</summary>
-            <div class="mt-2 overflow-x-auto">
-                <table class="table-base">
-                    <thead><tr><th>Bulan</th>@foreach ($trend['labels'] as $l)<th class="text-right">{{ $l }}</th>@endforeach</tr></thead>
-                    <tbody class="divide-y divide-slate-100">
-                        <tr><td class="whitespace-nowrap font-medium">Pengajuan masuk</td>@foreach ($trend['submitted'] as $v)<td class="text-right tabular-nums">{{ $v }}</td>@endforeach</tr>
-                        <tr><td class="whitespace-nowrap font-medium">Surat terbit</td>@foreach ($trend['issued'] as $v)<td class="text-right tabular-nums">{{ $v }}</td>@endforeach</tr>
-                    </tbody>
-                </table>
+            <div class="mt-1.5 flex gap-2 px-1" aria-hidden="true">
+                @foreach ($trend as $b)<span class="flex-1 text-center text-[11px] text-muted">{{ $b['label'] }}</span>@endforeach
             </div>
-        </details>
-    </section>
-
-    <div class="mt-6 grid gap-6 xl:grid-cols-2">
-        <section class="card p-5">
-            <h2 class="font-semibold">Surat terbit per jenis</h2>
-            <p class="text-xs text-slate-500">Sepanjang {{ now()->year }}, terbanyak di atas</p>
-            @if (empty($perType['values']))
-                <x-empty>Belum ada surat terbit tahun ini.</x-empty>
-            @else
-                <div class="relative mt-4" style="height: {{ max(160, count($perType['values']) * 44 + 40) }}px">
-                    <canvas data-chart="per-type" role="img" aria-label="Grafik batang jumlah surat terbit per jenis surat"></canvas>
-                </div>
-                <details class="mt-3 text-sm">
-                    <summary class="cursor-pointer text-slate-500 hover:text-slate-700">Lihat sebagai tabel</summary>
-                    <table class="table-base mt-2">
-                        <thead><tr><th>Jenis surat</th><th class="text-right">Jumlah</th></tr></thead>
-                        <tbody class="divide-y divide-slate-100">
-                            @foreach ($perType['labels'] as $i => $label)
-                                <tr><td>{{ $label }}</td><td class="text-right tabular-nums">{{ $perType['values'][$i] }}</td></tr>
-                            @endforeach
-                        </tbody>
-                    </table>
-                </details>
-            @endif
         </section>
 
-        <section class="card">
-            <div class="flex items-center justify-between border-b border-slate-200 px-5 py-4">
-                <div>
-                    <h2 class="font-semibold">Antrean pemeriksaan terlama</h2>
-                    <p class="text-xs text-slate-500">Pengajuan yang paling lama menunggu</p>
-                </div>
-                <a href="{{ route('staff.requests.index') }}" class="link text-sm">Semua →</a>
-            </div>
-            <ul class="divide-y divide-slate-100">
-                @forelse ($latest as $r)
-                    <li>
-                        <a href="{{ route('staff.requests.show', $r) }}" class="flex items-center justify-between gap-3 px-5 py-3 text-sm hover:bg-slate-50">
-                            <div>
-                                <p class="font-medium text-brand-700">{{ $r->subject_name }}</p>
-                                <p class="text-xs text-slate-500">{{ $r->letterType->name }} · {{ $r->code }}</p>
-                            </div>
-                            <span class="whitespace-nowrap text-xs text-slate-500">{{ $r->created_at->diffForHumans() }}</span>
-                        </a>
-                    </li>
+        <section class="min-w-0 flex-[2_1_320px] rounded-2xl border-[1.5px] border-line bg-white p-5">
+            <h2 class="text-base font-extrabold">Per jenis surat, {{ $bulanIni }}</h2>
+            <div class="mt-4 flex flex-col gap-3">
+                @forelse ($perType as $j)
+                    <div>
+                        <div class="flex justify-between text-sm"><span>{{ $j['nama'] }}</span><span class="font-mono font-bold">{{ $j['n'] }}</span></div>
+                        <div class="mt-1 h-2 overflow-hidden rounded bg-[#E8ECE9]"><div class="melebar h-full rounded bg-brand-700" style="width: {{ round($j['n'] / $maxType * 100) }}%"></div></div>
+                    </div>
                 @empty
-                    <li><x-empty>Tidak ada pengajuan yang menunggu.</x-empty></li>
+                    <p class="text-sm text-muted">Belum ada surat terbit bulan ini.</p>
                 @endforelse
-            </ul>
+            </div>
+            <p class="mt-[18px] border-t border-[#E4E9E5] pt-3.5 text-sm text-[#3B4740]">
+                Rata-rata proses:
+                <strong class="font-mono text-lg text-ink">{{ $kpi['avg_days'] !== null ? str_replace('.', ',', $kpi['avg_days']).' hari' : '–' }}</strong>
+                dari pengajuan masuk sampai ditandatangani.
+            </p>
         </section>
     </div>
-
-    <script type="application/json" id="chart-data">@json($charts)</script>
 </x-layouts.staff>

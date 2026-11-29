@@ -7,11 +7,13 @@ use App\Models\LetterRequest;
 use App\Models\LetterType;
 use App\Models\LetterTypeVersion;
 use App\Models\Setting;
+use App\Support\Gd;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use RuntimeException;
+use Symfony\Component\Process\ExecutableFinder;
 use Symfony\Component\Process\Process;
 
 /** Membuat file Word, PDF, dan gambar pratinjau dari template surat. */
@@ -159,6 +161,14 @@ class DocumentRenderer
      * cari di folder instalasi bawaan. Di Windows dipakai soffice.com
      * (versi konsol) karena menunggu konversi selesai.
      */
+    /** LibreOffice bisa ditemukan (dipakai Status sistem dan test yang membutuhkannya). */
+    public static function isAvailable(): bool
+    {
+        $binary = self::binary();
+
+        return is_file($binary) || (new ExecutableFinder)->find($binary) !== null;
+    }
+
     public static function binary(): string
     {
         $configured = (string) config('suratdesa.soffice');
@@ -182,11 +192,17 @@ class DocumentRenderer
         return is_file($console) ? $console : $configured;
     }
 
+    /**
+     * Pratinjau TIDAK BOLEH tersaji tanpa watermark (bisa di-screenshot sebagai surat palsu),
+     * jadi kegagalan di sini menghentikan pratinjau, bukan dilewati diam-diam.
+     */
     private function watermark(string $png): void
     {
+        Gd::ensure();
         $image = @imagecreatefrompng($png);
         if (! $image) {
-            return;
+            @unlink($png);
+            throw new RuntimeException('Pratinjau gagal diberi watermark, sehingga tidak ditampilkan.');
         }
 
         $font = resource_path('fonts/DejaVuSans-Bold.ttf');

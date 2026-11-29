@@ -5,7 +5,8 @@ operator memeriksa dan menyetujui, sistem membuat surat dari template Word
 dengan nomor otomatis. Tanda tangan dan stempel tetap basah; warga datang
 ke kantor desa hanya untuk mengambil surat.
 
-Rancangan lengkap: `docs/Rancangan_Sistem_Surat_Desa_Otomatis_v3.1.docx`
+Rancangan lengkap: `docs/Rancangan_Sistem_Surat_Desa_Otomatis_v3.2.docx`
+(v3.1 disimpan sebagai riwayat)
 
 ## Wajib di setiap sesi
 
@@ -24,6 +25,9 @@ Rancangan lengkap: `docs/Rancangan_Sistem_Surat_Desa_Otomatis_v3.1.docx`
 ## Stack
 
 - Laravel 13, PHP 8.3+, MySQL/MariaDB (SQLite untuk test)
+- Ekstensi PHP: **gd wajib** (foto profil, logo, watermark pratinjau; diwajibkan di composer.json),
+  **exif dianjurkan** (memutar foto HP). Di Windows aktifkan `extension=gd` dan `extension=exif`
+  di php.ini (`php --ini` menunjukkan lokasinya). Dicek juga di halaman Status sistem
 - Panel petugas dan portal warga: Blade + Tailwind CSS 4 + Alpine.js (tanpa Filament)
 - Template surat: `App\Services\DocxTemplate` (pengisi kode isian `{{nama}}` buatan
   sendiri berbasis ZipArchive + DOM, menyatukan kode yang terpecah oleh format Word)
@@ -32,11 +36,12 @@ Rancangan lengkap: `docs/Rancangan_Sistem_Surat_Desa_Otomatis_v3.1.docx`
 - Peran: kolom `role` + middleware `role:` (tanpa spatie/permission)
 - Log aktivitas: tabel `activity_logs` + `App\Services\ActivityLogger`
 - Ekspor buku agenda: CSV (bisa dibuka Excel)
-- Grafik dasbor: Chart.js (`resources/js/charts.js`, dimuat hanya di halaman yang punya `[data-chart]`)
+- Grafik dasbor: batang CSS biasa (tanpa pustaka grafik), mengikuti mockup
+- Tampilan: setiap halaman mengikuti artboard mockup kanvas Design; layout warga `x-layouts.warga` (HP), petugas `x-layouts.staff` (sidebar). Animasi memakai kelas dari mockup di `resources/css/app.css`
 - Bahasa: `lang/id` + locale dipaksa `id`; pesan validasi browser diterjemahkan di `resources/js/app.js`
 - Cek LibreOffice: `php artisan suratdesa:cek-libreoffice`
 - Tugas terjadwal: `php artisan suratdesa:perawatan` (dijadwalkan tiap jam)
-- Testing: Pest 4 (`tests/Feature`, `tests/Unit`)
+- Testing: Pest 4 (`tests/Feature`, `tests/Unit`). Test pratinjau/PDF dilewati (skip) bila LibreOffice tidak ditemukan; test lain tidak boleh bergantung pada LibreOffice
 
 ## Struktur penting
 

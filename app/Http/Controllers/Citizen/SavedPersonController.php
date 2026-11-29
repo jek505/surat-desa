@@ -28,7 +28,7 @@ class SavedPersonController extends Controller
     public function store(Request $request): RedirectResponse
     {
         $data = $this->validated($request, null);
-        $request->user()->savedPersons()->create($data);
+        $request->user()->savedPersons()->make($data)->forceFill(['consent_at' => now()])->save();
 
         return redirect()->route('citizen.persons.index')->with('success', 'Data tersimpan.');
     }
@@ -43,7 +43,11 @@ class SavedPersonController extends Controller
     public function update(Request $request, SavedPerson $person): RedirectResponse
     {
         $this->authorizeOwner($request, $person);
-        $person->update($this->validated($request, $person));
+        $person->fill($this->validated($request, $person));
+        if ($person->relationship !== Relationship::Self && ! $person->consent_at) {
+            $person->consent_at = now();
+        }
+        $person->save();
 
         return redirect()->route('citizen.persons.index')->with('success', 'Data diperbarui.');
     }
@@ -67,6 +71,10 @@ class SavedPersonController extends Controller
             unset($rules['name'], $rules['nik']);
         } else {
             $rules['relationship'] = ['required', Rule::enum(Relationship::class)->except([Relationship::Self])];
+            // UU PDP: data orang lain hanya disimpan dengan izin orang tersebut.
+            if (! $person?->consent_at) {
+                $rules['consent'] = ['accepted'];
+            }
         }
 
         $data = $request->validate($rules, [], [
@@ -74,6 +82,7 @@ class SavedPersonController extends Controller
             'religion' => 'agama', 'occupation' => 'pekerjaan', 'marital_status' => 'status perkawinan',
             'nationality' => 'kewarganegaraan', 'address' => 'alamat', 'relationship' => 'hubungan',
         ]);
+        unset($data['consent']);
 
         return $data;
     }

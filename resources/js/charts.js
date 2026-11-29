@@ -7,12 +7,12 @@ Chart.register(BarController, BarElement, CategoryScale, LinearScale, LineContro
 
 // Warna peran (lihat palet tervalidasi di docs): seri 1 biru, seri 2 oranye, besaran tunggal = biru tema.
 const C = {
-    series1: '#257de0',
-    series2: '#f47230',
-    magnitude: '#3489d3',
-    text: '#334155',
-    muted: '#64748b',
-    grid: '#e2e8f0',
+    series1: '#1E4D3A',
+    series2: '#C98F00',
+    magnitude: '#1E4D3A',
+    text: '#16201B',
+    muted: '#4E5C55',
+    grid: '#E4E9E5',
     surface: '#ffffff',
 };
 
@@ -21,7 +21,7 @@ Chart.defaults.font.size = 12;
 Chart.defaults.color = C.muted;
 
 const tooltip = {
-    backgroundColor: '#0f172a',
+    backgroundColor: '#16201B',
     padding: 10,
     cornerRadius: 8,
     titleFont: { weight: '600' },

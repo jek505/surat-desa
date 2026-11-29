@@ -63,7 +63,7 @@ it('membatasi percobaan masuk yang salah', function () {
 it('warga yang belum aktif tidak bisa mengajukan surat', function () {
     $user = User::factory()->pending()->create();
 
-    $this->actingAs($user)->get('/beranda')->assertOk()->assertSee('menunggu aktivasi');
+    $this->actingAs($user)->get('/beranda')->assertOk()->assertSee('Akun menunggu aktivasi');
     $this->actingAs($user)->get('/ajukan')->assertRedirect(route('citizen.dashboard'));
 });
 

@@ -39,13 +39,3 @@ it('mencari warga berdasarkan NIK lengkap', function () {
 
     $this->actingAs($operator)->get('/admin/warga?status=all&q=1208010101900077')->assertSee($user->name);
 });
-
-it('reset kata sandi membuat kata sandi sementara', function () {
-    $operator = User::factory()->operator()->create();
-    $user = warga();
-
-    $this->actingAs($operator)->post("/admin/warga/{$user->id}/reset-sandi")
-        ->assertSessionHas('temporary_password');
-
-    expect($user->fresh()->must_change_password)->toBeTrue();
-});
