@@ -224,9 +224,14 @@ class DocumentRenderer
 
     private function fileUri(string $path): string
     {
+        // Spasi dan karakter khusus wajib di-encode (misalnya folder "Project kkn").
         $path = str_replace('\\', '/', $path);
+        $parts = array_map(
+            fn ($part) => preg_match('/^[A-Za-z]:$/', $part) ? $part : rawurlencode($part),
+            explode('/', $path),
+        );
 
-        return 'file://'.(str_starts_with($path, '/') ? '' : '/').$path;
+        return 'file://'.(str_starts_with($path, '/') ? '' : '/').implode('/', $parts);
     }
 
     /** Hapus file sementara yang lebih tua dari 1 jam. */
