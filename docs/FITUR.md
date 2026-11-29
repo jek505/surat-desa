@@ -15,8 +15,8 @@ Rancangan: `docs/Rancangan_Sistem_Surat_Desa_Otomatis_v3.2.docx`
 - [x] Paket tambahan: tidak dipakai (lihat KEPUTUSAN 2026-11-28); hanya Alpine.js via npm
 - [ ] Cek LibreOffice headless di komputer development
   - Catatan 2026-11-29: konversi PDF/pratinjau belum pernah dicoba di laptop; item terkait LibreOffice di bawah belum teruji manual
-- [ ] Aktifkan ekstensi PHP `gd` (wajib) dan `exif` (dianjurkan) di laptop
-  - 2026-11-29: `php artisan test` di laptop gagal 11 test karena GD belum aktif
+- [x] Aktifkan ekstensi PHP `gd` (wajib) dan `exif` (dianjurkan) di laptop
+  - 2026-11-29: `php.exe -m` di laptop (PHP 8.4.25, `D:\php84`) sudah memuat `gd` dan `exif`; `composer install` berhasil. Hasil `php artisan test` setelahnya belum dikirim
 - [x] Layout dasar portal warga (Blade + Alpine + Tailwind, mobile-first)
 - [x] Desain sesuai mockup kanvas, dicek berdampingan (render artboard vs tangkapan layar aplikasi)
   - Publik, Warga (HP), dan Petugas: semua artboard sudah dibandingkan berdampingan. Perbedaan yang disengaja dicatat di KEPUTUSAN 2026-11-29 "Alur pengajuan warga mengikuti mockup" dan "Panel petugas mengikuti mockup"
@@ -52,6 +52,8 @@ Rancangan: `docs/Rancangan_Sistem_Surat_Desa_Otomatis_v3.2.docx`
 - [x] Form dinamis sesuai jenis surat, data diri terisi otomatis
 - [x] Unggah berkas pendukung (hanya jenis surat yang memerlukan)
 - [x] Pratinjau berwatermark "DRAFT – BELUM SAH", tanpa unduh
+- [x] Langkah pratinjau sebelum kirim (ringkasan surat dari isian, tanpa LibreOffice) + layar Terkirim
+- [x] Draf isian surat tersimpan di HP (tanpa data diri), terhapus saat dikirim
 - [x] Kode pengajuan otomatis
 - [x] Batas pengajuan per hari (bisa diatur, bawaan tanpa batas)
 - [x] Batalkan pengajuan sebelum disetujui
@@ -62,6 +64,7 @@ Rancangan: `docs/Rancangan_Sistem_Surat_Desa_Otomatis_v3.2.docx`
 - [x] Kembalikan untuk perbaikan (catatan), tolak (alasan), setujui
 - [x] Koreksi data selama Disetujui / Menunggu TTD (tercatat)
 - [x] Riwayat status di setiap pengajuan
+- [x] Dasbor operator "Pekerjaan hari ini": tab Perlu diperiksa / Akun baru / Menunggu tanda tangan / Siap diambil, diurutkan dari yang paling lama menunggu
 
 ### Penomoran
 - [x] Pola nomor dari pengaturan (dummy DESA-DEMO)
@@ -69,12 +72,14 @@ Rancangan: `docs/Rancangan_Sistem_Surat_Desa_Otomatis_v3.2.docx`
 - [x] Pengambilan nomor dengan transaksi + lockForUpdate (test nomor ganda)
 - [x] Reset counter 1 Januari
 - [x] Input surat manual (tolak nomor ganda, counter naik bila lebih besar)
+  - Nomor lengkap disusun otomatis dari pola + nomor urut + tanggal (boleh diketik sendiri); alasan dicatat di log
 - [x] Counter awal dari buku agenda lama
 
 ### Cetak, tanda tangan, penyerahan
 - [x] Unduh/cetak PDF final dan Word untuk staf (tercatat di log)
 - [x] Tandai sudah ditandatangani → Siap Diambil
 - [x] Penyerahan: catat nama penerima (boleh diwakilkan dengan kode pengajuan) → Selesai
+  - Kolom hubungan penerima opsional, digabung ke nama: "Ani (istri pemohon)"
 
 ### Dashboard warga
 - [x] Daftar pengajuan dan progres per tahap
@@ -83,18 +88,21 @@ Rancangan: `docs/Rancangan_Sistem_Surat_Desa_Otomatis_v3.2.docx`
 
 ### Jalur offline
 - [x] Operator membuat pengajuan untuk warga tanpa akun
+  - Tombol "Simpan dan setujui"; nomor WhatsApp kontak (opsional, terenkripsi, ikut terhapus sesuai masa simpan) untuk tombol Kabari
 
 ### Arsip dan otomatisasi
 - [x] Buku agenda surat keluar (termasuk surat dibatalkan)
 - [x] Job terjadwal: kedaluwarsa Perlu Perbaikan setelah 7 hari kalender
 - [x] Job terjadwal: hapus berkas pendukung saat pengajuan selesai/ditolak/kedaluwarsa/dibatalkan
 - [x] Job terjadwal: hapus data isian surat 7 hari setelah Selesai
-- [~] Pengaturan desa: profil, jam layanan, pola nomor, mode counter, batas kedaluwarsa, batas pengajuan
-  - Sudah: logo desa (web), nomor WhatsApp desa, warna utama dengan cek kontras
-  - Belum: logo di kop surat Word (masih ditulis di template)
+- [x] Pengaturan desa: profil, jam layanan, pola nomor, mode counter, batas kedaluwarsa, batas pengajuan
+  - Tambahan: logo desa (web), nomor WhatsApp desa, warna utama dengan cek kontras
+- [ ] Logo desa otomatis di kop surat Word (ditunda, lihat KEPUTUSAN 2026-11-29 "Logo di kop surat")
+  - Sementara: lambang ditempel langsung di template Word oleh admin; gambar di template ikut tersalin ke surat. Template bawaan belum memuat lambang
 
 ### Keamanan
 - [x] Activity log untuk aksi penting
+  - Saringan per petugas, jenis aksi, dan tanggal
 - [x] Rate limit: login, daftar, pengajuan
 - [x] Halaman kebijakan privasi
 - [x] Kunci hash NIK terpisah (`NIK_HASH_KEY`) + perintah hash ulang & enkripsi ulang, prosedur di `docs/KEAMANAN.md`
@@ -107,10 +115,11 @@ Rancangan: `docs/Rancangan_Sistem_Surat_Desa_Otomatis_v3.2.docx`
 ## Tahap 2
 
 - [x] Antrean tanda tangan Kepala Desa/Sekretaris
-- [ ] Cetak massal surat berstatus Disetujui (sudah ada: tandai TTD sekaligus)
+- [x] Cetak massal surat berstatus Disetujui + tandai TTD sekaligus
+  - Hasil: satu ZIP berisi PDF (bila LibreOffice ada) atau Word per surat. Belum: digabung menjadi satu PDF siap cetak
 - [x] Pengingat surat Siap Diambil lebih dari 30 hari
 - [x] Tombol Ajukan Lagi
-- [x] Pengumuman layanan di dashboard warga
+- [x] Pengumuman layanan di dashboard warga (sakelar tampil/sembunyi, batas tanggal)
 - [x] Unggah template mandiri dengan cek otomatis (hijau/kuning/merah), Duplikat, Kembalikan Versi, Daftar Kode
 - [x] Halaman cek keaslian surat (nomor + tanggal, rate limit)
   - 2026-11-29: nama tersamar; "sah" hanya setelah ditandatangani (atau surat manual)
@@ -119,7 +128,8 @@ Rancangan: `docs/Rancangan_Sistem_Surat_Desa_Otomatis_v3.2.docx`
 
 - [~] Rekap bulanan/tahunan, ekspor Excel/PDF
   - Sudah: buku agenda dengan filter tanggal + ekspor CSV (dibuka di Excel). Belum: ekspor PDF
-- [x] Dashboard statistik (per jenis, per bulan, rata-rata lama proses): grafik garis 12 bulan, batang per jenis, KPI, tabel alternatif
+- [x] Dashboard statistik (per jenis, per bulan, rata-rata lama proses): grafik batang surat terbit 12 bulan, batang per jenis bulan ini, kartu pekerjaan
+  - 2026-11-29: Chart.js dan tabel alternatif dihapus mengikuti mockup; pembaca layar hanya mendapat ringkasan di `aria-label`. Belum: grafik pengajuan masuk vs terbit
 - [ ] Survei kepuasan masyarakat (IKM)
 - [ ] Backup otomatis (spatie/laravel-backup)
 - [ ] Verifikasi dua langkah (TOTP) untuk akun staf
@@ -138,6 +148,7 @@ Rancangan: `docs/Rancangan_Sistem_Surat_Desa_Otomatis_v3.2.docx`
 
 ## Log perubahan
 
+- 2026-11-29 · Checklist dirapikan: gd/exif laptop dan cetak massal dicentang, pengaturan desa dicentang (logo di kop surat dipisah jadi item tertunda), fitur hasil desain ulang yang belum tercatat ditambahkan, keterangan dashboard statistik dibetulkan.
 - 2026-11-29 · Panel petugas dibangun ulang dari mockup: sidebar, dasbor admin (grafik batang CSS) dan dasbor operator "Pekerjaan hari ini" (tab kerja, belum diambil, peringatan sistem), daftar & detail pengajuan (panel Keputusan), antrean TTD (cetak sekaligus ZIP, serah terima dengan hubungan penerima) + versi HP Kepala Desa, akun warga (kartu) & detail (reset sandi di kartu), buku agenda, catat manual (nomor otomatis dari pola), warga datang langsung (Simpan dan setujui, nomor WA kontak), pengumuman (sakelar), jenis surat (kartu) + ubah (tab), tinjau template, kode isian, penandatangan, akun staf, log aktivitas (saringan petugas/aksi/tanggal), status sistem, pengaturan desa. Chart.js dihapus. 119 test.
 - 2026-11-29 · Halaman Warga dibangun ulang dari mockup (dibandingkan berdampingan per artboard): kerangka HP (kepala putih + menu bawah, kepala alur dengan tautan kembali, bilah tombol bawah), beranda + kartu siap diambil bercap, akun menunggu aktivasi, pilih surat (pilihan radio + Lanjut), isi data (Saya sendiri/Orang lain, ringkasan data diri + Periksa, kolom unggah berkas, draf tersimpan di HP), **langkah pratinjau sebelum kirim** (pratinjau ringkas berwatermark DRAFT), layar Terkirim beranimasi, detail dengan pratinjau ringkas + riwayat langkah, Keluarga, Tambah/ubah orang, Akun (foto + panel atur letak), Ganti kata sandi dengan daftar syarat. Nomor WA tampil 0812-3456-7890. 116 test.
 - 2026-11-29 · Halaman Publik disamakan dengan mockup setelah dibandingkan berdampingan: lebar konten 1.200 px (mockup memakai content-box), syarat surat dengan daftar isi + kolom data/berkas + tombol ajukan, kebijakan privasi baru (isi lama keliru soal hapus akun), contoh hasil cek keaslian, masuk/daftar berpita hijau dengan kolom +62, halaman galat bergambar Pati. 116 test.

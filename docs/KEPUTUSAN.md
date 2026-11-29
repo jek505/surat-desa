@@ -3,6 +3,14 @@
 Setiap keputusan penting dicatat di sini beserta tanggal dan alasannya.
 Keputusan terbaru di paling atas.
 
+## 2026-11-29 · Logo di kop surat
+
+| Topik | Keputusan | Alasan |
+|---|---|---|
+| Logo dari Pengaturan desa | Hanya dipakai di web (kepala halaman, panel petugas, ikon tab), tidak disisipkan otomatis ke surat | (1) Format kop naskah dinas desa diatur Peraturan Bupati masing-masing kabupaten; gambar yang wajib di kop (lambang daerah atau lainnya) belum pasti sama dengan logo yang diunggah untuk web. Contoh surat asli dari desa juga belum diterima. (2) `DocxTemplate` hanya mengganti teks; menyisipkan gambar lewat kode isian butuh menambah berkas media, relasi, tipe konten, dan elemen gambar dengan ukuran di XML Word, lalu diuji ke PDF lewat LibreOffice yang belum terpasang di laptop |
+| Cara sementara | Admin menempel lambang langsung di template Word lalu mengunggahnya | `DocxTemplate` menyalin seluruh isi .docx dan hanya menulis ulang teks, jadi gambar di template ikut ke surat. Kop tetap persis seperti format resmi desa |
+| Kapan dikerjakan | Setelah contoh surat resmi dan aturan kop dari desa diterima, dan LibreOffice terpasang untuk pengujian | Menghindari kop yang tidak sesuai aturan tercetak di surat resmi |
+
 ## 2026-11-29 · Panel petugas mengikuti mockup
 
 | Topik | Keputusan | Alasan |
