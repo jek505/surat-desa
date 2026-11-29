@@ -199,8 +199,9 @@ class RequestController extends Controller
             return back()->with('error', $e->getMessage());
         }
 
+        $ulang = $letter->printed_at !== null;
         $this->workflow->markPrinted($letterRequest, $request->user());
-        ActivityLogger::log('letter.downloaded', "Surat {$letter->number} diunduh ({$format})", $letterRequest);
+        ActivityLogger::log('letter.downloaded', "Surat {$letter->number} diunduh ({$format}".($ulang ? ', cetak ulang' : '').')', $letterRequest);
 
         $name = Str::slug($letterRequest->letterType->name.'-'.$letterRequest->subject_name).'.'.$format;
 

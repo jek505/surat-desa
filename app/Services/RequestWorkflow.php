@@ -174,8 +174,12 @@ class RequestWorkflow
 
     public function markSigned(LetterRequest $request, User $staff): void
     {
-        $this->assertStatus($request, [RequestStatus::Approved, RequestStatus::AwaitingSignature]);
-        $request->letter->update(['signed_at' => now(), 'signed_by' => $staff->id, 'printed_at' => $request->letter->printed_at ?? now()]);
+        // Tanda tangan dilakukan di kertas: surat harus sudah dicetak (status Menunggu TTD).
+        if ($request->status === RequestStatus::Approved) {
+            throw new InvalidArgumentException('Surat '.$request->letter->number.' belum dicetak. Cetak dulu, baru tandai sudah ditandatangani.');
+        }
+        $this->assertStatus($request, [RequestStatus::AwaitingSignature]);
+        $request->letter->update(['signed_at' => now(), 'signed_by' => $staff->id]);
         $this->transition($request, RequestStatus::Ready, $staff, 'Surat sudah ditandatangani');
     }
 

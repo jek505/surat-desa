@@ -2,6 +2,8 @@
 
 use App\Enums\Relationship;
 use App\Enums\RequestStatus;
+use App\Enums\Role;
+use App\Models\ActivityLog;
 use App\Models\LetterRequest;
 use App\Models\Setting;
 use App\Models\User;
@@ -225,4 +227,44 @@ it('mencetak beberapa surat sekaligus dalam satu berkas ZIP dan mencatat penerim
     $workflow->markSigned($a->fresh(), $operator);
     $this->actingAs($operator)->post("/admin/pengajuan/{$a->code}/serahkan", ['recipient' => 'Ani', 'relation' => 'istri pemohon'])->assertRedirect();
     expect($a->fresh()->letter->recipient_name)->toBe('Ani (istri pemohon)');
+});
+
+it('surat yang belum dicetak tidak bisa ditandai sudah ditandatangani', function () {
+    $operator = User::factory()->operator()->create();
+    $kades = User::factory()->create(['role' => Role::Kades]);
+    $request = submitted();
+    app(RequestWorkflow::class)->approve($request, $operator);
+
+    // Dari detail pengajuan: ditolak dengan pesan, status tetap Disetujui, tanggal cetak tidak diisi.
+    $this->actingAs($operator)->post("/admin/pengajuan/{$request->code}/ttd")->assertSessionHas('error');
+    // Dari antrean TTD (Kepala Desa): dilewati.
+    $this->actingAs($kades)->post('/admin/antrean-ttd', ['ids' => [$request->id]])->assertSessionHas('error');
+
+    $request->refresh();
+    expect($request->status)->toBe(RequestStatus::Approved)
+        ->and($request->letter->printed_at)->toBeNull()
+        ->and($request->letter->signed_at)->toBeNull();
+
+    // Antrean Kepala Desa tidak menampilkan kotak centang untuk surat itu.
+    $this->actingAs($kades)->get('/admin/antrean-ttd')->assertOk()
+        ->assertDontSee('value="'.$request->id.'"', false)
+        ->assertSee('belum dicetak petugas');
+});
+
+it('surat yang sudah siap diambil atau selesai tetap bisa dicetak ulang', function () {
+    $operator = User::factory()->operator()->create();
+    $workflow = app(RequestWorkflow::class);
+    $request = submitted();
+    $workflow->approve($request, $operator);
+    $workflow->markPrinted($request->fresh(), $operator);
+    $workflow->markSigned($request->fresh(), $operator);
+
+    $this->actingAs($operator)->get("/admin/pengajuan/{$request->code}")->assertSee('Cetak ulang');
+    $this->actingAs($operator)->get("/admin/pengajuan/{$request->code}/unduh/docx")->assertOk();
+    expect($request->fresh()->status)->toBe(RequestStatus::Ready);
+
+    $workflow->handOver($request->fresh(), $operator, 'Budi');
+    $this->actingAs($operator)->get("/admin/pengajuan/{$request->code}")->assertSee('Cetak ulang');
+    $this->actingAs($operator)->get("/admin/pengajuan/{$request->code}/unduh/docx")->assertOk();
+    expect(ActivityLog::query()->where('description', 'like', '%cetak ulang%')->count())->toBe(2);
 });

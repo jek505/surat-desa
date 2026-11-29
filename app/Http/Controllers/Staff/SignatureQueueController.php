@@ -20,6 +20,7 @@ class SignatureQueueController extends Controller
     public function index(): View
     {
         return view('staff.signature-queue', [
+            // Disetujui (belum dicetak) dan Menunggu TTD (sudah dicetak). Hanya yang sudah dicetak bisa ditandai ditandatangani.
             'requests' => LetterRequest::query()->with(['letterType', 'letter'])
                 ->whereIn('status', [RequestStatus::Approved, RequestStatus::AwaitingSignature])
                 ->orderBy('approved_at')->get(),
@@ -75,14 +76,22 @@ class SignatureQueueController extends Controller
     {
         $ids = $request->validate(['ids' => ['required', 'array', 'min:1'], 'ids.*' => ['integer']], ['ids.required' => 'Pilih minimal satu surat.'])['ids'];
 
-        $count = 0;
-        LetterRequest::query()->whereIn('id', $ids)
-            ->whereIn('status', [RequestStatus::Approved, RequestStatus::AwaitingSignature])
-            ->each(function (LetterRequest $r) use ($workflow, $request, &$count) {
-                $workflow->markSigned($r, $request->user());
-                $count++;
-            });
+        $items = LetterRequest::query()->with('letter')->whereIn('id', $ids)
+            ->whereIn('status', [RequestStatus::Approved, RequestStatus::AwaitingSignature])->get();
+        [$printed, $notPrinted] = $items->partition(fn (LetterRequest $r) => $r->status === RequestStatus::AwaitingSignature);
 
-        return back()->with('success', "{$count} surat ditandai sudah ditandatangani.");
+        foreach ($printed as $r) {
+            $workflow->markSigned($r, $request->user());
+        }
+
+        if ($printed->isEmpty()) {
+            return back()->with('error', 'Surat yang dipilih belum dicetak. Cetak dulu, baru tandai sudah ditandatangani.');
+        }
+
+        $message = $printed->count().' surat ditandai sudah ditandatangani.';
+
+        return $notPrinted->isEmpty()
+            ? back()->with('success', $message)
+            : back()->with('warning', $message.' '.$notPrinted->count().' surat dilewati karena belum dicetak.');
     }
 }
