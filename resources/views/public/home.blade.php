@@ -16,7 +16,7 @@
         <svg aria-hidden="true" viewBox="0 0 600 400" preserveAspectRatio="none" class="absolute top-0 right-0 h-full w-3/5 opacity-10">
             <path d="M0 80 L600 40 M0 160 L600 110 M0 240 L600 190 M0 320 L600 270 M120 0 L170 400 M280 0 L320 400 M440 0 L470 400" stroke="#CFE3D6" stroke-width="2" fill="none" />
         </svg>
-        <div class="relative mx-auto flex max-w-6xl flex-wrap items-center gap-14 px-4 pt-12 pb-20 sm:pt-14">
+        <div class="relative mx-auto flex max-w-[1248px] flex-wrap items-center gap-14 px-4 sm:px-6 pt-12 pb-20 sm:pt-14">
             <div class="min-w-0 flex-[1_1_440px]">
                 <p class="eyebrow text-kuning">Layanan surat · {{ $village }}</p>
                 <h1 class="mt-4 text-[42px] leading-[1.03] font-extrabold tracking-[-0.035em] sm:text-[60px]">Ajukan dari rumah.<br>Datang sekali saja.</h1>
@@ -78,7 +78,7 @@
     </section>
 
     @if ($announcements->isNotEmpty())
-        <section class="mx-auto max-w-6xl px-4 pt-8">
+        <section class="mx-auto max-w-[1248px] px-4 sm:px-6 pt-8">
             @foreach ($announcements as $a)
                 <div class="mt-3 flex gap-3 rounded-2xl bg-kuning-50 p-4 text-[15px] text-[#3d3300]">
                     <x-icon name="megaphone" class="mt-0.5 size-5 shrink-0 text-kuning-700" />
@@ -89,7 +89,7 @@
     @endif
 
     {{-- Jenis surat --}}
-    <section id="syarat" class="mx-auto max-w-6xl px-4 pt-16">
+    <section id="syarat" class="mx-auto max-w-[1248px] px-4 sm:px-6 pt-16">
         <div class="flex flex-wrap items-end justify-between gap-4">
             <div>
                 <h2 class="text-[34px] leading-tight font-extrabold tracking-[-0.025em]">Surat yang bisa diajukan</h2>
@@ -97,13 +97,13 @@
             </div>
             <a href="{{ route('public.requirements') }}" class="link inline-flex items-center gap-1.5">Lihat syarat lengkap <x-icon name="arrow-right" class="size-4" stroke-width="2.2" /></a>
         </div>
-        <div class="mt-7 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <div class="mt-7 grid grid-cols-[repeat(auto-fill,minmax(280px,1fr))] gap-4">
             @foreach ($types as $type)
                 @php
                     $reqs = $type->needs_attachments ? $type->requirements : collect();
                     $berkas = $reqs->isEmpty() ? 'Tanpa berkas' : $reqs->map(fn ($r) => $r->name.($r->is_required ? '' : ' (boleh dilewati)'))->implode(', ');
                 @endphp
-                <a href="{{ route('public.requirements') }}#jenis-{{ $type->code }}" class="kartu-angkat card flex items-start gap-4 p-5">
+                <a href="{{ route('public.requirements') }}#jenis-{{ $type->code }}" class="kartu-angkat flex items-start gap-4 rounded-2xl border-[1.5px] border-line bg-white p-[22px]">
                     <span class="flex size-[52px] shrink-0 items-center justify-center rounded-[14px] bg-brand-100 text-brand-700"><x-icon :name="'surat-'.$type->code" class="size-7" stroke-width="1.8" /></span>
                     <span class="flex min-w-0 flex-col gap-1.5">
                         <strong class="text-[17px]">{{ $type->name }}</strong>
@@ -116,7 +116,7 @@
     </section>
 
     {{-- Alur: urutannya nyata, jadi diberi nomor --}}
-    <section class="mx-auto max-w-6xl px-4 pt-16">
+    <section class="mx-auto max-w-[1248px] px-4 sm:px-6 pt-16">
         <h2 class="text-[34px] leading-tight font-extrabold tracking-[-0.025em]">Dari permohonan sampai surat di tangan</h2>
         <ol class="mt-8 grid border-t-2 border-ink sm:grid-cols-2 lg:grid-cols-4">
             @foreach ([
@@ -138,7 +138,7 @@
     </section>
 
     {{-- Info kantor + tanya jawab --}}
-    <section class="mx-auto flex max-w-6xl flex-wrap items-start gap-6 px-4 pt-16 pb-16">
+    <section class="mx-auto flex max-w-[1248px] flex-wrap items-start gap-6 px-4 sm:px-6 pt-16 pb-16">
         <div class="flex min-w-0 flex-[1_1_340px] flex-col gap-4">
             <div class="card flex flex-col gap-3.5 p-5 text-[15px]">
                 <strong class="text-base">Kantor desa</strong>
@@ -165,19 +165,20 @@
 
     {{-- Cek keaslian untuk pihak luar --}}
     <section class="border-y-[1.5px] border-line bg-white">
-        <div class="mx-auto flex max-w-6xl flex-wrap items-center gap-10 px-4 py-14">
+        <div class="mx-auto flex max-w-[1248px] flex-wrap items-center gap-10 px-4 py-14 sm:px-6">
             <div class="w-[170px] shrink-0"><x-pati pose="cek" /></div>
             <div class="min-w-0 flex-[1_1_320px]">
                 <h2 class="text-[28px] font-extrabold tracking-[-0.02em]">Menerima surat dari {{ $village }}?</h2>
-                <p class="mt-2 max-w-[440px] text-base leading-relaxed text-muted">Untuk bank, sekolah, atau kepolisian. Masukkan nomor dan tanggal surat untuk memastikan surat terdaftar dan sudah sah.</p>
+                <p class="mt-2 max-w-[440px] text-base leading-relaxed text-muted">Untuk bank, sekolah, atau kepolisian. Masukkan nomor dan tanggal surat untuk memastikan surat terdaftar di buku agenda desa.</p>
+                <p class="mt-3.5 inline-flex items-center gap-2 text-sm font-semibold text-stempel"><x-icon name="shield" class="size-4" />Contoh hasil: sah, atas nama <span class="kode">A**** S*********</span></p>
             </div>
             <form method="POST" action="{{ route('public.verify.check') }}" class="flex min-w-0 flex-[1_1_380px] flex-wrap items-end gap-3">
                 @csrf
                 <label class="flex flex-[2_1_220px] flex-col gap-1.5 text-sm font-semibold">Nomor surat
-                    <input type="text" name="number" required placeholder="510/012/{{ Setting::get('village_code') }}/…" class="input font-mono">
+                    <input type="text" name="number" required placeholder="510/012/{{ Setting::get('village_code') }}/XI/{{ now()->year }}" class="input kode bg-page font-normal">
                 </label>
                 <label class="flex flex-[1_1_150px] flex-col gap-1.5 text-sm font-semibold">Tanggal surat
-                    <input type="date" name="issued_on" required max="{{ today()->toDateString() }}" class="input">
+                    <input type="date" name="issued_on" required max="{{ today()->toDateString() }}" class="input bg-page">
                 </label>
                 <button class="btn-primary flex-[1_1_120px] py-3.5"><x-icon name="search" class="size-[18px]" stroke-width="2.2" />Cek surat</button>
             </form>

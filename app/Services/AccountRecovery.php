@@ -86,7 +86,7 @@ class AccountRecovery
     /** Nomor WA ditampilkan tersamar di log: 0812****7890. */
     public static function maskPhone(string $phone): string
     {
-        $display = Phone::display($phone);
+        $display = '0'.substr($phone, 2);
 
         return substr($display, 0, 4).str_repeat('*', max(strlen($display) - 8, 0)).substr($display, -4);
     }

@@ -3,6 +3,53 @@
 Setiap keputusan penting dicatat di sini beserta tanggal dan alasannya.
 Keputusan terbaru di paling atas.
 
+## 2026-11-29 · Panel petugas mengikuti mockup
+
+| Topik | Keputusan | Alasan |
+|---|---|---|
+| Dasbor per peran | Operator melihat "Pekerjaan hari ini" (tab Perlu diperiksa / Akun baru / Menunggu tanda tangan / Siap diambil); admin dan Kepala Desa melihat dasbor ringkasan | Mockup punya dua dasbor; operator butuh daftar kerja, admin butuh gambaran |
+| Grafik | Batang CSS (tinggi dihitung server), Chart.js dihapus | Sesuai mockup, lebih ringan, tanpa JavaScript tambahan; tetap punya label teks untuk pembaca layar |
+| Cetak sekaligus | Antrean TTD membuat satu ZIP berisi PDF (bila LibreOffice ada) atau Word per surat; status jadi Menunggu TTD | Mockup "Cetak 2 surat". Menggabung PDF butuh pustaka tambahan; ZIP cukup untuk dicetak |
+| Serah terima | Kolom "Hubungan" opsional, digabung ke nama penerima: "Ani (istri pemohon)" | Tidak perlu kolom database baru; buku agenda tetap terbaca |
+| Datang langsung | Halaman satu layar (daftar jenis surat di kiri). Tombol "Simpan dan setujui" langsung memberi nomor. Nomor WA kontak disimpan di data isian terenkripsi (ikut terhapus saat masa simpan habis) dan dipakai untuk tombol Kabari | Warga tanpa akun tetap bisa dikabari; tanpa migrasi; data pribadi ikut aturan retensi |
+| Centang KTP (datang langsung) | Wajib dicentang di browser, tidak dicatat server | Pengingat prosedur; server tidak bisa membuktikan pengecekan fisik |
+| Catat surat manual | Nomor lengkap disusun otomatis dari pola + nomor urut + tanggal; bisa diketik sendiri bila kertasnya berbeda. Alasan dicatat di log | Mockup menampilkan nomor hasil; mengurangi salah ketik |
+| Reset sandi warga | Hasil (sandi sementara) tampil di kartu reset, bukan di pita atas | Sesuai mockup; tetap hanya tampil sekali |
+| Status sistem untuk operator | Pita peringatan di dasbor operator tanpa tautan (halaman Status sistem khusus admin): "Beri tahu admin." | Hak akses tidak berubah |
+| Ganti salah ketik di template | Tidak ada tombol "Ganti jadi ..." (mockup). Saran ditampilkan; admin memperbaiki di Word lalu unggah ulang | Mengubah isi .docx otomatis berisiko merusak format; perlu pengujian tersendiri |
+
+## 2026-11-29 · Alur pengajuan warga mengikuti mockup
+
+| Topik | Keputusan | Alasan |
+|---|---|---|
+| Langkah pratinjau | Setelah isi data, warga melihat pratinjau ringkas (kop, judul, isian, watermark "DRAFT – BELUM SAH") sebelum menekan Kirim. Dibuat di browser dari isian, tanpa LibreOffice | Mockup meminta "Lanjut: lihat pratinjau". Pratinjau gambar asli butuh LibreOffice dan pengajuan tersimpan; pratinjau ringkas selalu bisa, tetap jujur sebagai draf |
+| Pratinjau di detail | Pratinjau ringkas selalu tampil; tombol pratinjau surat asli (gambar bertanda air) hanya muncul bila LibreOffice tersedia | Laptop pengembang/desa belum tentu punya LibreOffice; halaman tidak boleh kosong |
+| Draf di HP | Hanya kolom surat, keperluan, dan keterangan yang disimpan di `localStorage` (kunci per akun + jenis surat), dihapus saat dikirim. Data diri (NIK dll.) tidak disimpan di browser | Mockup "Isian tersimpan otomatis di HP ini". HP warga sering dipakai bersama; NIK tidak boleh tertinggal di penyimpanan browser |
+| Data diri "Saya sendiri" | Diambil dari data diri tersimpan (atau nama + NIK akun); kolom terbuka otomatis bila belum lengkap; setiap kiriman memperbarui data diri tersimpan | Warga cukup melengkapi sekali |
+| Orang lain | Pilih dari Data keluarga atau "+ Orang baru" (hubungan + data + centang izin). Memakai orang tersimpan tidak memperbarui waktu izin | Izin harus berasal dari tindakan sadar, bukan efek samping |
+| Unggah berkas | Teks "Siap dikirim · 412 KB", bukan "Terunggah" | Berkas baru dikirim saat formulir dikirim; label mockup akan menyesatkan |
+| Hapus data keluarga | Dipindah dari daftar ke halaman ubah, dengan konfirmasi dalam halaman | Daftar mockup hanya punya tombol ubah; mencegah salah ketuk |
+| Tampilan nomor WA | `0812-3456-7890` | Sesuai mockup dan mudah didiktekan |
+
+## 2026-11-29 · Cara memastikan tampilan sesuai mockup
+
+| Topik | Keputusan | Alasan |
+|---|---|---|
+| Pemeriksaan desain | Setiap halaman dibandingkan berdampingan: artboard kanvas dirender (perender kecil untuk format `.dc.html`) dan dipotret pada ukuran yang sama dengan halaman aplikasi | Sebelumnya mockup hanya dibaca sebagai teks lalu halaman lama dipoles; perbedaan besar (halaman privasi lama, syarat tanpa daftar isi, masuk/daftar tanpa pita, 404 bawaan Laravel) lolos tanpa terlihat |
+| Lebar konten | `max-w-[1248px]` + padding 24 px = konten 1.200 px | Artboard memakai `max-width: 1200px` dengan box-sizing bawaan (padding di luar); Tailwind memasukkan padding ke dalam, sehingga kartu jenis surat menjadi 3 kolom, bukan 4 |
+| Kolom nomor WA | Berawalan `+62` seperti mockup; server tetap menerima 08…, 8…, 62…, +62… | Sesuai rancangan dan mengurangi salah ketik |
+
+## 2026-11-29 · Unggah foto profil dan logo dengan pengaturan letak
+
+| Topik | Keputusan | Alasan |
+|---|---|---|
+| Pemotongan | Browser hanya mengirim posisi potongan (`crop[x]`, `crop[y]`, `crop[size]`); server yang memotong dan menyimpan ulang lewat GD (`App\Support\ImageCrop`) | Hasil tidak bergantung pada browser; metadata dan isi tersembunyi tetap terbuang; posisi di luar batas dibatasi server |
+| Perkecil di browser | Gambar diperkecil ke sisi terpanjang 1.600 px sebelum diunggah (logo tetap PNG agar transparan) | Foto HP 3–6 MB melebihi `upload_max_filesize` bawaan PHP Windows (2 MB) dan boros kuota internet desa |
+| Bentuk logo | Disimpan persegi (maks. 512 px) dan boleh diperkecil sehingga ada ruang transparan | Logo selalu tampil di dalam lingkaran; logo lebar tidak terpotong |
+| Cache logo | URL logo memakai versi `?v=` dari logo, nama desa, dan warna | Sebelumnya logo baru tidak langsung terlihat karena browser menyimpan cache gambar lama |
+| Hapus | Konfirmasi di dalam halaman (bukan dialog browser) dengan penjelasan akibatnya | Lebih jelas dan tidak bisa terlewat karena salah ketuk |
+| Aksesibilitas | Bingkai dapat diatur dengan keyboard (panah untuk menggeser, +/− untuk memperbesar) | Tidak semua pengguna memakai layar sentuh atau mouse |
+
 ## 2026-11-29 · Ketergantungan lingkungan (GD, LibreOffice)
 
 | Topik | Keputusan | Alasan |

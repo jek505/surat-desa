@@ -11,8 +11,8 @@
             null],
     ];
 @endphp
-<x-layouts.app title="Cek keaslian surat" :wide="true">
-    <div class="flex flex-wrap items-start gap-10 py-6">
+<x-layouts.app title="Cek keaslian surat" :full="true">
+    <div class="mx-auto flex max-w-[1148px] flex-wrap items-start gap-12 px-4 pt-10 pb-16 sm:px-6 sm:pt-12">
         <div class="min-w-0 flex-[1_1_400px]">
             <div class="w-[150px]"><x-pati pose="cek" /></div>
             <h1 class="mt-4 text-[34px] leading-tight font-extrabold tracking-[-0.03em] sm:text-[40px]">Cek keaslian surat</h1>
@@ -21,7 +21,7 @@
             <form method="POST" action="{{ route('public.verify.check') }}" class="mt-7 flex max-w-[460px] flex-col gap-4">
                 @csrf
                 <x-field label="Nomor surat" name="number" hint="Tertulis di bawah judul surat." :required="true">
-                    <input id="number" name="number" value="{{ old('number', request('number')) }}" required class="input font-mono text-[17px]" placeholder="510/012/{{ \App\Models\Setting::get('village_code') }}/XI/{{ now()->year }}">
+                    <input id="number" name="number" value="{{ old('number', request('number')) }}" required class="input kode text-[16px] font-normal" placeholder="510/012/{{ \App\Models\Setting::get('village_code') }}/XI/{{ now()->year }}">
                 </x-field>
                 <x-field label="Tanggal surat" name="issued_on" :required="true">
                     <input id="issued_on" name="issued_on" type="date" value="{{ old('issued_on', request('issued_on')) }}" max="{{ today()->toDateString() }}" required class="input text-[17px]">
@@ -52,9 +52,40 @@
                     @endif
                 </section>
             @else
-                <div class="rounded-[18px] border-2 border-dashed border-line-strong bg-white p-6 text-[15px] leading-relaxed text-muted">
-                    <p class="font-bold text-ink">Hasil cek muncul di sini.</p>
-                    <p class="mt-1">Sistem menjawab apakah surat terdaftar, sudah sah, atau dibatalkan, beserta nama pemegang yang disamarkan.</p>
+                {{-- Belum ada pencarian: contoh setiap kemungkinan hasil, agar pemeriksa tahu artinya --}}
+                @php
+                    $contoh = ['valid' => 'Sah', 'unsigned' => 'Belum ditandatangani', 'cancelled' => 'Dibatalkan', 'not_found' => 'Tidak ditemukan'];
+                    $nomorContoh = '510/012/'.\App\Models\Setting::get('village_code').'/'.\App\Support\Roman::month(now()->month).'/'.now()->year;
+                @endphp
+                <div x-data="{ pilih: 'valid' }">
+                    <div role="tablist" aria-label="Contoh hasil" class="flex flex-wrap gap-2">
+                        @foreach ($contoh as $kunci => $label)
+                            <button type="button" role="tab" :aria-selected="pilih === @js($kunci)" @click="pilih = @js($kunci)"
+                                class="min-h-10 rounded-full border-[1.5px] px-3.5 text-sm font-semibold transition"
+                                :class="pilih === @js($kunci) ? 'border-ink bg-ink text-white' : 'border-line bg-white text-ink hover:border-line-strong'">{{ $label }}</button>
+                        @endforeach
+                    </div>
+                    <p class="mt-2.5 text-[13px] text-muted">Contoh hasil yang mungkin muncul.</p>
+                    @foreach ($contoh as $kunci => $label)
+                        @php [$judul, $sub, $bg, $fg, $border, $icon, $saran] = $r[$kunci]; @endphp
+                        <section x-show="pilih === @js($kunci)" @if ($kunci !== 'valid') x-cloak @endif class="mt-4 overflow-hidden rounded-[18px] border-2 bg-white {{ $border }}" aria-label="Contoh: {{ $label }}">
+                            <div class="flex items-center gap-3.5 px-[22px] py-5 {{ $bg }}">
+                                <span class="flex size-[52px] shrink-0 items-center justify-center rounded-full border-[3px] border-current {{ $fg }}"><x-icon :name="$icon" class="size-[26px]" stroke-width="2.6" /></span>
+                                <div><p class="text-xl font-extrabold {{ $fg }}">{{ $judul }}</p><p class="mt-0.5 text-sm text-[#3b4740]">{{ $sub }}</p></div>
+                            </div>
+                            @if ($kunci !== 'not_found')
+                                <dl class="grid grid-cols-[120px_1fr] gap-y-3 px-[22px] pt-[18px] pb-[22px] text-[15px]">
+                                    <dt class="text-muted">Nomor</dt><dd class="kode">{{ $nomorContoh }}</dd>
+                                    <dt class="text-muted">Jenis surat</dt><dd class="font-semibold">Keterangan Usaha</dd>
+                                    <dt class="text-muted">Tanggal</dt><dd>{{ now()->translatedFormat('j F Y') }}</dd>
+                                    <dt class="text-muted">Atas nama</dt><dd class="kode text-lg tracking-[0.04em]">A**** S*********</dd>
+                                </dl>
+                                <p class="border-t border-[#e4e9e5] px-[22px] py-3.5 text-sm leading-normal text-[#3b4740]">{{ $saran }}</p>
+                            @else
+                                <p class="px-[22px] py-[18px] text-[15px] leading-relaxed text-[#3b4740]">Periksa lagi penulisan nomor, termasuk garis miring dan angka nol. Bila tetap tidak ditemukan, hubungi kantor {{ $village }} sebelum menerima surat ini.</p>
+                            @endif
+                        </section>
+                    @endforeach
                 </div>
             @endisset
         </div>

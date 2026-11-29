@@ -1,0 +1,1 @@
+@include('errors.layout', ['kode' => '403', 'judul' => 'Halaman ini bukan untuk akun Anda', 'pesan' => 'Anda tidak punya akses ke halaman ini. Bila merasa ini keliru, hubungi kantor desa.', 'pose' => 'bingung'])

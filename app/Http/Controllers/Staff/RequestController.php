@@ -12,6 +12,7 @@ use App\Services\ActivityLogger;
 use App\Services\DocumentRenderer;
 use App\Services\RequestWorkflow;
 use App\Support\LetterForm;
+use App\Support\Phone;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -29,7 +30,7 @@ class RequestController extends Controller
 
     public function index(Request $request): View
     {
-        $status = $request->query('status', RequestStatus::Submitted->value);
+        $status = $request->query('status') ?: 'all';
         $search = trim((string) $request->query('q'));
 
         $requests = LetterRequest::query()->with(['letterType', 'letter', 'user'])
@@ -61,27 +62,43 @@ class RequestController extends Controller
 
     public function chooseOffline(): View
     {
-        return view('staff.requests.offline-choose', ['types' => LetterType::query()->active()->get()]);
+        $type = LetterType::query()->active()->whereNotNull('current_version_id')->firstOrFail();
+
+        return $this->createOffline($type);
     }
 
     public function createOffline(LetterType $type): View
     {
         abort_unless($type->is_active && $type->current_version_id, 404);
 
-        return view('staff.requests.form', [
+        return view('staff.requests.offline', [
             'type' => $type->load(['fields', 'requirements']),
-            'r' => null,
-            'prefill' => ['nationality' => 'WNI'],
+            'types' => LetterType::query()->active()->whereNotNull('current_version_id')->get(),
         ]);
     }
 
     public function storeOffline(Request $request, LetterType $type): RedirectResponse
     {
         $type->load(['fields', 'requirements']);
-        $request->validate(LetterForm::rules($type, [], false), [], LetterForm::attributes($type));
+        if ($request->filled('contact_phone')) {
+            $request->merge(['contact_phone' => Phone::normalize($request->input('contact_phone'))]);
+        }
+        $request->validate(LetterForm::rules($type, [], false) + ['contact_phone' => ['nullable', Phone::RULE]],
+            ['contact_phone.regex' => 'Nomor WhatsApp tidak valid. Contoh: 081234567890.'],
+            LetterForm::attributes($type) + ['contact_phone' => 'nomor WhatsApp']);
 
-        $letterRequest = $this->workflow->submit(null, $type, Relationship::Self, LetterForm::data($request, $type),
+        $data = LetterForm::data($request, $type);
+        if ($request->filled('contact_phone')) {
+            $data['contact_phone'] = $request->input('contact_phone');
+        }
+
+        $letterRequest = $this->workflow->submit(null, $type, Relationship::Self, $data,
             $request->input('notes'), LetterForm::files($request, $type), $request->user());
+
+        if ($request->boolean('approve')) {
+            return $this->run(fn () => $this->workflow->approve($letterRequest, $request->user()),
+                $letterRequest, 'Pengajuan '.$letterRequest->code.' dibuat dan disetujui.');
+        }
 
         return redirect()->route('staff.requests.show', $letterRequest)->with('success', 'Pengajuan offline dibuat: '.$letterRequest->code);
     }
@@ -103,7 +120,10 @@ class RequestController extends Controller
         $existing = $letterRequest->attachments()->pluck('letter_type_requirement_id')->filter()->all();
         $request->validate(LetterForm::rules($type, $existing, false), [], LetterForm::attributes($type));
 
-        return $this->run(fn () => $this->workflow->updateData($letterRequest, $request->user(), LetterForm::data($request, $type), $request->input('notes')),
+        // Nomor WA kontak (warga datang langsung) tidak ada di formulir koreksi: pertahankan.
+        $data = LetterForm::data($request, $type) + array_filter(['contact_phone' => $letterRequest->data['contact_phone'] ?? null]);
+
+        return $this->run(fn () => $this->workflow->updateData($letterRequest, $request->user(), $data, $request->input('notes')),
             $letterRequest, 'Data pengajuan diperbarui.');
     }
 
@@ -142,9 +162,13 @@ class RequestController extends Controller
 
     public function handOver(Request $request, LetterRequest $letterRequest): RedirectResponse
     {
-        $data = $request->validate(['recipient' => ['required', 'string', 'max:150']], [], ['recipient' => 'nama penerima']);
+        $data = $request->validate(
+            ['recipient' => ['required', 'string', 'max:120'], 'relation' => ['nullable', 'string', 'max:40']],
+            [], ['recipient' => 'nama penerima', 'relation' => 'hubungan penerima']
+        );
+        $recipient = trim($data['recipient']).(filled($data['relation'] ?? null) ? ' ('.trim($data['relation']).')' : '');
 
-        return $this->run(fn () => $this->workflow->handOver($letterRequest, $request->user(), $data['recipient']),
+        return $this->run(fn () => $this->workflow->handOver($letterRequest, $request->user(), $recipient),
             $letterRequest, 'Surat diserahkan. Pengajuan selesai.');
     }
 

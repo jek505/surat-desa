@@ -179,6 +179,52 @@ it('bagian transparan PNG menjadi putih, bukan hitam', function () {
     expect(imagecolorat($image, 128, 128) & 0xFFFFFF)->toBeGreaterThan(0xF0F0F0);
 });
 
+function gambarDuaWarna(): UploadedFile
+{
+    // 400x200: separuh kiri merah, separuh kanan biru.
+    $img = imagecreatetruecolor(400, 200);
+    imagefilledrectangle($img, 0, 0, 199, 199, imagecolorallocate($img, 220, 20, 20));
+    imagefilledrectangle($img, 200, 0, 399, 199, imagecolorallocate($img, 20, 20, 220));
+    $path = tempnam(sys_get_temp_dir(), 'dua').'.png';
+    imagepng($img, $path);
+
+    return new UploadedFile($path, 'dua.png', 'image/png', null, true);
+}
+
+it('foto dipotong sesuai letak yang diatur warga', function () {
+    Storage::fake('local');
+    $user = warga();
+
+    $this->actingAs($user)->post('/akun/foto', ['photo' => gambarDuaWarna(), 'crop' => ['x' => 200, 'y' => 0, 'size' => 200]])
+        ->assertSessionHasNoErrors();
+
+    $image = imagecreatefromstring(Storage::disk('local')->get($user->fresh()->photo_path));
+    $c = imagecolorat($image, 128, 128);
+    expect([$c >> 16 & 255, $c & 255])->sequence(fn ($r) => $r->toBeLessThan(80), fn ($b) => $b->toBeGreaterThan(160));
+});
+
+it('posisi potongan di luar gambar dibatasi ke dalam gambar', function () {
+    Storage::fake('local');
+    $user = warga();
+
+    $this->actingAs($user)->post('/akun/foto', ['photo' => gambarDuaWarna(), 'crop' => ['x' => -5000, 'y' => 9000, 'size' => 99999]])
+        ->assertSessionHasNoErrors();
+
+    // Dibatasi menjadi x=0, y=0, size=200 -> separuh kiri (merah), tanpa area kosong.
+    $image = imagecreatefromstring(Storage::disk('local')->get($user->fresh()->photo_path));
+    $c = imagecolorat($image, 128, 128);
+    expect($c >> 16 & 255)->toBeGreaterThan(160)->and($c & 255)->toBeLessThan(80);
+});
+
+it('nilai potongan yang bukan angka ditolak', function () {
+    Storage::fake('local');
+    $user = warga();
+
+    $this->actingAs($user)->post('/akun/foto', ['photo' => gambarDuaWarna(), 'crop' => ['x' => 'abc', 'y' => 0, 'size' => 10]])
+        ->assertSessionHasErrors('crop.x');
+    expect($user->fresh()->photo_path)->toBeNull();
+});
+
 it('mengganti foto menghapus berkas lama', function () {
     Storage::fake('local');
     $user = warga();

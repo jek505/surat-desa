@@ -10,6 +10,7 @@ use App\Services\ActivityLogger;
 use App\Services\BrandingService;
 use App\Services\LetterNumberService;
 use App\Support\Color;
+use App\Support\ImageCrop;
 use App\Support\Phone;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -73,11 +74,12 @@ class SettingController extends Controller
     public function uploadLogo(Request $request, BrandingService $branding): RedirectResponse
     {
         $request->validate([
-            'logo' => ['required', 'file', 'mimes:png,jpg,jpeg,webp', 'max:1024', 'dimensions:min_width=64,min_height=64,max_width=4000,max_height=4000'],
+            'logo' => ['required', 'file', 'mimes:png,jpg,jpeg,webp', 'max:2048', 'dimensions:min_width=64,min_height=64,max_width=6000,max_height=6000'],
+            ...ImageCrop::rules(),
         ], [], ['logo' => 'logo desa']);
 
         try {
-            $branding->storeLogo($request->file('logo'));
+            $branding->storeLogo($request->file('logo'), $request->input('crop'));
         } catch (\RuntimeException $e) {
             return back()->withErrors(['logo' => $e->getMessage()]);
         }

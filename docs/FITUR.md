@@ -18,7 +18,9 @@ Rancangan: `docs/Rancangan_Sistem_Surat_Desa_Otomatis_v3.2.docx`
 - [ ] Aktifkan ekstensi PHP `gd` (wajib) dan `exif` (dianjurkan) di laptop
   - 2026-11-29: `php artisan test` di laptop gagal 11 test karena GD belum aktif
 - [x] Layout dasar portal warga (Blade + Alpine + Tailwind, mobile-first)
-- [x] Desain ulang seluruh halaman sesuai mockup (tanpa gradien, ikon garis, maskot Pati)
+- [x] Desain sesuai mockup kanvas, dicek berdampingan (render artboard vs tangkapan layar aplikasi)
+  - Publik, Warga (HP), dan Petugas: semua artboard sudah dibandingkan berdampingan. Perbedaan yang disengaja dicatat di KEPUTUSAN 2026-11-29 "Alur pengajuan warga mengikuti mockup" dan "Panel petugas mengikuti mockup"
+  - Belum dicek di laptop dengan data nyata desa
 
 ## Tahap 1 · MVP
 
@@ -136,6 +138,10 @@ Rancangan: `docs/Rancangan_Sistem_Surat_Desa_Otomatis_v3.2.docx`
 
 ## Log perubahan
 
+- 2026-11-29 · Panel petugas dibangun ulang dari mockup: sidebar, dasbor admin (grafik batang CSS) dan dasbor operator "Pekerjaan hari ini" (tab kerja, belum diambil, peringatan sistem), daftar & detail pengajuan (panel Keputusan), antrean TTD (cetak sekaligus ZIP, serah terima dengan hubungan penerima) + versi HP Kepala Desa, akun warga (kartu) & detail (reset sandi di kartu), buku agenda, catat manual (nomor otomatis dari pola), warga datang langsung (Simpan dan setujui, nomor WA kontak), pengumuman (sakelar), jenis surat (kartu) + ubah (tab), tinjau template, kode isian, penandatangan, akun staf, log aktivitas (saringan petugas/aksi/tanggal), status sistem, pengaturan desa. Chart.js dihapus. 119 test.
+- 2026-11-29 · Halaman Warga dibangun ulang dari mockup (dibandingkan berdampingan per artboard): kerangka HP (kepala putih + menu bawah, kepala alur dengan tautan kembali, bilah tombol bawah), beranda + kartu siap diambil bercap, akun menunggu aktivasi, pilih surat (pilihan radio + Lanjut), isi data (Saya sendiri/Orang lain, ringkasan data diri + Periksa, kolom unggah berkas, draf tersimpan di HP), **langkah pratinjau sebelum kirim** (pratinjau ringkas berwatermark DRAFT), layar Terkirim beranimasi, detail dengan pratinjau ringkas + riwayat langkah, Keluarga, Tambah/ubah orang, Akun (foto + panel atur letak), Ganti kata sandi dengan daftar syarat. Nomor WA tampil 0812-3456-7890. 116 test.
+- 2026-11-29 · Halaman Publik disamakan dengan mockup setelah dibandingkan berdampingan: lebar konten 1.200 px (mockup memakai content-box), syarat surat dengan daftar isi + kolom data/berkas + tombol ajukan, kebijakan privasi baru (isi lama keliru soal hapus akun), contoh hasil cek keaslian, masuk/daftar berpita hijau dengan kolom +62, halaman galat bergambar Pati. 116 test.
+- 2026-11-29 · Unggah foto profil & logo desa: kotak pilih/seret yang jelas, editor geser + perbesar dalam bingkai lingkaran, pratinjau beberapa ukuran, tombol Simpan/Batal, hapus dengan konfirmasi. Gambar diperkecil di browser (≤1600 px) sebelum diunggah; server memotong ulang lewat GD. Logo kini persegi transparan; URL logo bervariasi agar tidak tertahan cache. 112 test.
 - 2026-11-29 · Hasil test di laptop (14 gagal) ditindaklanjuti: GD diwajibkan di composer.json + dicek di Status sistem; tanpa GD muncul pesan jelas, bukan error 500; pratinjau tidak pernah tersaji tanpa watermark; test pratinjau/PDF dilewati bila LibreOffice belum ada, alur lengkap memakai unduhan Word. 107 test (3 butuh LibreOffice).
 - 2026-11-29 · Rancangan v3.2: diselaraskan dengan aplikasi (stack, pemulihan akun, foto profil, hak data, cek keaslian tersamar, pengaturan, Status sistem, desain, tabel data, status tiap tahap). v3.1 disimpan sebagai riwayat.
 - 2026-11-29 · Desain ulang halaman warga dan petugas selesai (beranda "siap diambil", antrean TTD versi HP, pagination sendiri, tombol WA kontras 5:1, input sandi bisa dilihat). 104 test lulus.

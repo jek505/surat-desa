@@ -1,120 +1,190 @@
-@php use App\Models\LetterTypeField; @endphp
-<x-layouts.staff :title="$type->name">
-    <a href="{{ route('staff.letter-types.index') }}" class="link text-sm">← Jenis surat</a>
+{{-- Mockup "Ubah jenis surat": tab Detail / Template / Kolom isian tambahan / Berkas pendukung --}}
+@php
+    use App\Models\LetterTypeField;
+    use App\Services\DocumentRenderer;
+    use App\Services\PlaceholderCatalog;
+    use Illuminate\Support\Str;
+    $ctl = 'min-h-10 rounded-lg border-[1.5px] border-line-strong bg-white px-2.5 text-sm text-ink focus:border-brand-700 focus:outline-none';
+    $tabs = ['detail' => 'Detail', 'template' => 'Template', 'kolom' => 'Kolom isian tambahan', 'berkas' => 'Berkas pendukung'];
+    $awal = $errors->hasAny(['key', 'label', 'type']) ? 'kolom' : ($errors->has('template') ? 'template' : ($type->current_version_id ? 'template' : 'template'));
+@endphp
+<x-layouts.staff :title="$type->name" :kepala="false">
+    <div x-data="{ tab: (['detail','template','kolom','berkas'].includes(location.hash.slice(1)) ? location.hash.slice(1) : @js($awal)) }"
+        x-init="$watch('tab', t => history.replaceState(null, '', '#' + t))">
+        <a href="{{ route('staff.letter-types.index') }}" class="inline-flex items-center gap-1.5 text-sm font-semibold no-underline hover:text-ink"><x-icon name="arrow-left" class="size-4" stroke-width="2.2" />Jenis surat</a>
+        <div class="mt-2.5 flex flex-wrap items-center justify-between gap-3">
+            <h1 class="text-[28px] leading-tight font-extrabold tracking-[-0.02em]">{{ Str::after($type->name, 'Surat ') }}</h1>
+            <form method="POST" action="{{ route('staff.letter-types.duplicate', $type) }}">
+                @csrf
+                <button class="tekan min-h-[42px] rounded-[10px] border-[1.5px] border-brand-700 bg-white px-3.5 text-sm font-bold text-brand-700 hover:bg-brand-50">Duplikat</button>
+            </form>
+        </div>
 
-    <div class="mt-3 grid gap-6 xl:grid-cols-[1fr_420px]">
-        <div class="space-y-6">
-            <section class="card p-5">
-                <h2 class="mb-4 font-semibold">Pengaturan</h2>
-                <form method="POST" action="{{ route('staff.letter-types.update', $type) }}" class="space-y-4">
-                    @csrf @method('PUT')
-                    @include('staff.letter-types._details')
-                    <div class="flex justify-between">
-                        <button type="submit" form="duplicate-form" class="btn-secondary">Duplikat</button>
-                        <button class="btn-primary">Simpan pengaturan</button>
-                    </div>
-                </form>
-                <form id="duplicate-form" method="POST" action="{{ route('staff.letter-types.duplicate', $type) }}">@csrf</form>
-            </section>
+        <div role="tablist" aria-label="Bagian" class="mt-4 flex gap-1 overflow-x-auto border-b-[1.5px] border-line">
+            @foreach ($tabs as $key => $label)
+                <button type="button" role="tab" id="tab-{{ $key }}" aria-controls="panel-{{ $key }}" :aria-selected="tab === '{{ $key }}'" @click="tab = '{{ $key }}'"
+                    class="-mb-[1.5px] border-b-[3px] p-3 text-sm whitespace-nowrap"
+                    :class="tab === '{{ $key }}' ? 'border-brand-700 font-bold text-ink' : 'border-transparent font-medium text-muted hover:text-ink'">{{ $label }}</button>
+            @endforeach
+        </div>
 
-            <section class="card p-5">
-                <h2 class="font-semibold">Template Word</h2>
-                <ol class="mt-3 list-inside list-decimal space-y-1 text-sm text-muted">
-                    <li>Unduh template saat ini sebagai contoh, lalu ubah kalimatnya di Word.</li>
-                    <li>Pakai kode isian seperti <code class="rounded bg-page px-1">@{{nama}}</code>. Lihat <a href="{{ route('staff.letter-types.codes') }}" class="link">daftar kode</a>.</li>
-                    <li>Kode buatan sendiri (misalnya <code class="rounded bg-page px-1">@{{nama_usaha}}</code>) otomatis menjadi kolom isian baru.</li>
-                    <li>Pakai teks dan tabel biasa. Hindari kotak teks dan gambar melayang.</li>
-                </ol>
-                <form method="POST" action="{{ route('staff.letter-types.upload', $type) }}" enctype="multipart/form-data" class="mt-4 flex flex-wrap items-center gap-3 rounded-lg border-2 border-dashed border-line-strong p-4">
+        {{-- Detail --}}
+        <form method="POST" id="form-detail" action="{{ route('staff.letter-types.update', $type) }}#detail" role="tabpanel" aria-labelledby="tab-detail"
+            x-show="tab === 'detail'" x-cloak class="buka mt-[18px] flex max-w-[760px] flex-col gap-4 rounded-2xl border-[1.5px] border-line bg-white p-[22px]">
+            @csrf @method('PUT')
+            @include('staff.letter-types._details')
+            <button class="tekan min-h-[46px] self-start rounded-[10px] bg-brand-700 px-[18px] text-[15px] font-bold text-white hover:bg-brand-800">Simpan</button>
+        </form>
+
+        {{-- Template --}}
+        <div id="panel-template" role="tabpanel" aria-labelledby="tab-template" x-show="tab === 'template'" class="mt-[18px] flex flex-wrap items-start gap-[18px]">
+            <div class="flex min-w-0 flex-[1_1_360px] flex-col gap-3">
+                <form method="POST" action="{{ route('staff.letter-types.upload', $type) }}#template" enctype="multipart/form-data" x-data="{ seret: false }">
                     @csrf
-                    <input type="file" name="template" accept=".docx" required class="text-sm file:mr-3 file:rounded-lg file:border-0 file:bg-brand-100 file:px-3 file:py-2 file:font-semibold file:text-brand-800">
-                    <button class="btn-primary">Unggah & periksa</button>
+                    <label class="zona relative flex min-h-[200px] cursor-pointer flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed bg-white p-5 text-center"
+                        :class="seret ? 'border-brand-700 bg-brand-50' : 'border-line-strong'"
+                        @dragover.prevent="seret = true" @dragleave.prevent="seret = false"
+                        @drop.prevent="seret = false; $refs.berkas.files = $event.dataTransfer.files; $el.closest('form').requestSubmit()">
+                        <x-icon name="file-up" class="size-10 text-brand-700" stroke-width="1.8" />
+                        <strong class="text-base">Seret file .docx ke sini</strong>
+                        <span class="text-[13px] text-muted">atau klik untuk memilih. Tanpa makro, paling besar 2 MB.</span>
+                        <input x-ref="berkas" type="file" name="template" accept=".docx" required class="absolute size-px opacity-0" @change="$el.closest('form').requestSubmit()">
+                    </label>
+                    @error('template')<p class="mt-2 text-sm font-semibold text-bahaya-800">{{ $message }}</p>@enderror
                 </form>
-
-                @if ($type->versions->isNotEmpty())
-                    <table class="table-base mt-4">
-                        <thead><tr><th>Versi</th><th>File</th><th>Diunggah</th><th></th></tr></thead>
-                        <tbody class="divide-y divide-line">
-                            @foreach ($type->versions as $v)
-                                <tr>
-                                    <td>v{{ $v->version }} @if ($v->id === $type->current_version_id)<span class="ml-1 rounded-full bg-brand-50 px-2 py-0.5 text-xs text-brand-800">dipakai</span>@endif</td>
-                                    <td class="text-xs">{{ $v->original_name }}</td>
-                                    <td class="text-xs text-muted">{{ $v->created_at->locale('id')->translatedFormat('j M Y H:i') }}{{ $v->uploader ? ' · '.$v->uploader->name : '' }}</td>
-                                    <td class="text-right">
-                                        <a href="{{ route('staff.letter-types.version.download', $v) }}" class="btn-secondary btn-sm">Unduh</a>
-                                        @if ($v->id !== $type->current_version_id)
-                                            <form method="POST" action="{{ route('staff.letter-types.version.restore', $v) }}" class="inline" onsubmit="return confirm('Kembalikan ke versi {{ $v->version }}?')">@csrf<button class="btn-secondary btn-sm">Kembalikan</button></form>
-                                        @endif
-                                    </td>
-                                </tr>
-                            @endforeach
-                        </tbody>
-                    </table>
+                @if ($type->currentVersion)
+                    <a href="{{ route('staff.letter-types.version.download', $type->currentVersion) }}" class="text-sm font-bold">Unduh template versi aktif sebagai contoh</a>
                 @endif
-            </section>
-
-            <section class="card p-5">
-                <h2 class="font-semibold">Kolom isian tambahan</h2>
-                <p class="text-sm text-muted">Kolom di luar data diri, misalnya nama usaha. Kode kolom dipakai di template sebagai <code>@{{kode}}</code>.</p>
-                <div class="mt-4 space-y-2">
-                    @foreach ($type->fields as $f)
-                        <form method="POST" action="{{ route('staff.letter-types.fields.update', $f) }}" class="grid items-center gap-2 rounded-lg border border-line p-2 sm:grid-cols-[150px_1fr_140px_auto_auto_auto]">
-                            @csrf @method('PUT')
-                            <code class="truncate text-xs">{{ \App\Services\PlaceholderCatalog::tag($f->key) }}</code>
-                            <input name="label" value="{{ $f->label }}" class="input py-1.5" required>
-                            <select name="type" class="input py-1.5">@foreach (LetterTypeField::TYPES as $k => $l)<option value="{{ $k }}" @selected($f->type === $k)>{{ $l }}</option>@endforeach</select>
-                            <label class="flex items-center gap-1 text-xs"><input type="checkbox" name="is_required" value="1" @checked($f->is_required) class="rounded"> Wajib</label>
-                            <button class="btn-secondary btn-sm">Simpan</button>
-                            <button type="submit" form="del-field-{{ $f->id }}" class="btn-secondary btn-sm text-bahaya">Hapus</button>
-                        </form>
-                        <form id="del-field-{{ $f->id }}" method="POST" action="{{ route('staff.letter-types.fields.destroy', $f) }}" onsubmit="return confirm('Hapus kolom {{ $f->label }}?')">@csrf @method('DELETE')</form>
-                    @endforeach
-                </div>
-                <form method="POST" action="{{ route('staff.letter-types.fields.store', $type) }}" class="mt-4 grid items-end gap-2 sm:grid-cols-[150px_1fr_140px_auto_auto]">
-                    @csrf
-                    <div><label class="label text-xs">Kode</label><input name="key" class="input py-1.5 font-mono" placeholder="nama_usaha" required></div>
-                    <div><label class="label text-xs">Label di form</label><input name="label" class="input py-1.5" placeholder="Nama usaha" required></div>
-                    <div><label class="label text-xs">Tipe</label><select name="type" class="input py-1.5">@foreach (LetterTypeField::TYPES as $k => $l)<option value="{{ $k }}">{{ $l }}</option>@endforeach</select></div>
-                    <label class="flex items-center gap-1 pb-2 text-xs"><input type="checkbox" name="is_required" value="1" checked class="rounded"> Wajib</label>
-                    <button class="btn-primary btn-sm">Tambah</button>
-                </form>
-            </section>
-
-            <section class="card p-5">
-                <h2 class="font-semibold">Berkas pendukung</h2>
-                @unless ($type->needs_attachments)
-                    <p class="mt-1 rounded-lg bg-kuning-50 p-2 text-sm text-kuning-900">Saat ini "Perlu berkas pendukung" tidak dicentang, jadi daftar di bawah tidak ditampilkan ke warga.</p>
-                @endunless
-                <div class="mt-3 space-y-2">
-                    @foreach ($type->requirements as $req)
-                        <form method="POST" action="{{ route('staff.letter-types.requirements.update', $req) }}" class="grid items-center gap-2 rounded-lg border border-line p-2 sm:grid-cols-[1fr_auto_auto_auto]">
-                            @csrf @method('PUT')
-                            <input name="name" value="{{ $req->name }}" class="input py-1.5" required>
-                            <label class="flex items-center gap-1 text-xs"><input type="checkbox" name="is_required" value="1" @checked($req->is_required) class="rounded"> Wajib</label>
-                            <button class="btn-secondary btn-sm">Simpan</button>
-                            <button type="submit" form="del-req-{{ $req->id }}" class="btn-secondary btn-sm text-bahaya">Hapus</button>
-                        </form>
-                        <form id="del-req-{{ $req->id }}" method="POST" action="{{ route('staff.letter-types.requirements.destroy', $req) }}">@csrf @method('DELETE')</form>
-                    @endforeach
-                </div>
-                <form method="POST" action="{{ route('staff.letter-types.requirements.store', $type) }}" class="mt-3 grid items-center gap-2 sm:grid-cols-[1fr_auto_auto]">
-                    @csrf
-                    <input name="name" class="input py-1.5" placeholder="Contoh: Surat keterangan lahir dari bidan" required>
-                    <label class="flex items-center gap-1 text-xs"><input type="checkbox" name="is_required" value="1" class="rounded"> Wajib</label>
-                    <button class="btn-primary btn-sm">Tambah</button>
-                </form>
+                <details class="rounded-xl bg-white px-4 py-3 text-sm text-[#3B4740]">
+                    <summary class="cursor-pointer font-bold text-ink">Cara membuat template</summary>
+                    <ol class="mt-2 list-inside list-decimal space-y-1">
+                        <li>Unduh template versi aktif, lalu ubah kalimatnya di Word.</li>
+                        <li>Pakai kode isian seperti <code class="font-mono font-bold">@{{nama}}</code>. Lihat <a href="{{ route('staff.letter-types.codes') }}">daftar kode isian</a>.</li>
+                        <li>Kode buatan sendiri (misalnya <code class="font-mono font-bold">@{{nama_usaha}}</code>) otomatis menjadi kolom isian tambahan.</li>
+                        <li>Pakai teks dan tabel biasa; hindari kotak teks dan gambar melayang.</li>
+                    </ol>
+                </details>
+                @if ($type->currentVersion)
+                    <section class="rounded-2xl border-[1.5px] border-line bg-white p-4">
+                        <h2 class="text-[15px] font-extrabold">Pratinjau dengan data contoh</h2>
+                        @if (DocumentRenderer::isAvailable())
+                            <div class="mt-2.5"><x-letter-preview :src="route('staff.letter-types.preview', $type)" :staff="true" /></div>
+                        @else
+                            <p class="mt-1.5 text-[13px] text-muted">Butuh LibreOffice. Unduh template untuk memeriksanya di Word.</p>
+                        @endif
+                    </section>
+                @endif
+            </div>
+            <section class="min-w-0 flex-[1_1_360px] overflow-hidden rounded-2xl border-[1.5px] border-line bg-white">
+                <h2 class="border-b border-[#E4E9E5] px-[18px] py-4 text-[15px] font-extrabold">Riwayat versi</h2>
+                @forelse ($type->versions as $v)
+                    @php $dipakai = $v->id === $type->current_version_id; @endphp
+                    <div class="flex items-center gap-3 px-[18px] py-3 {{ $loop->first ? '' : 'border-t border-[#E4E9E5]' }}">
+                        <span class="w-9 font-mono text-base font-bold">v{{ $v->version }}</span>
+                        <span class="min-w-0 flex-1 text-sm">
+                            <span class="block">{{ $v->created_at->translatedFormat('j M Y') }}</span>
+                            <span class="block truncate text-xs text-muted">{{ $v->uploader?->name ?? 'Bawaan sistem' }} · {{ $v->original_name }}</span>
+                        </span>
+                        <a href="{{ route('staff.letter-types.version.download', $v) }}" aria-label="Unduh versi {{ $v->version }}" class="flex size-9 items-center justify-center rounded-lg text-brand-700 hover:bg-page"><x-icon name="download" class="size-[18px]" stroke-width="2" /></a>
+                        @if ($dipakai)
+                            <span class="rounded-full bg-brand-100 px-2.5 py-[3px] text-xs font-bold text-brand-700">Dipakai</span>
+                        @else
+                            <form method="POST" action="{{ route('staff.letter-types.version.restore', $v) }}#template" x-data="{ yakin: false }">
+                                @csrf
+                                <button type="button" x-show="! yakin" @click="yakin = true" class="min-h-9 rounded-lg border-[1.5px] border-line bg-white px-3 text-[13px] font-bold text-brand-700 hover:border-brand-700">Kembalikan</button>
+                                <button x-show="yakin" x-cloak class="min-h-9 rounded-lg bg-brand-700 px-3 text-[13px] font-bold text-white">Ya, pakai v{{ $v->version }}</button>
+                            </form>
+                        @endif
+                    </div>
+                @empty
+                    <p class="px-[18px] py-4 text-sm text-muted">Belum ada template. Unggah file Word di sebelah kiri.</p>
+                @endforelse
             </section>
         </div>
 
-        <aside>
-            <section class="card sticky top-20 p-5">
-                <h2 class="mb-3 font-semibold">Pratinjau dengan data contoh</h2>
-                @if ($type->currentVersion)
-                    <x-letter-preview :src="route('staff.letter-types.preview', $type)" :staff="true" />
-                @else
-                    <p class="text-sm text-muted">Unggah template untuk melihat pratinjau.</p>
-                @endif
-            </section>
-        </aside>
+        {{-- Kolom isian tambahan --}}
+        <section id="panel-kolom" role="tabpanel" aria-labelledby="tab-kolom" x-show="tab === 'kolom'" x-cloak class="buka mt-[18px] max-w-[760px] overflow-hidden rounded-2xl border-[1.5px] border-line bg-white" x-data="{ tambah: @js($errors->hasAny(['key', 'label'])) }">
+            <div class="overflow-x-auto">
+                <table class="w-full border-collapse text-sm">
+                    <thead><tr class="bg-[#F7F9F7] text-left text-xs tracking-[0.04em] text-muted uppercase"><th class="px-4 py-3">Label</th><th class="px-2 py-3">Kode isian</th><th class="px-2 py-3">Tipe</th><th class="px-2 py-3">Wajib</th><th class="px-4 py-3"><span class="sr-only">Aksi</span></th></tr></thead>
+                    <tbody>
+                        @forelse ($type->fields as $f)
+                            <tr class="border-t border-[#E4E9E5]" x-data="{ ubah: false, hapus: false }">
+                                <td class="px-4 py-3 font-semibold" x-show="! ubah">{{ $f->label }}</td>
+                                <td class="px-2 py-3 font-mono" x-show="! ubah">{{ PlaceholderCatalog::tag($f->key) }}</td>
+                                <td class="px-2 py-3" x-show="! ubah">{{ LetterTypeField::TYPES[$f->type] ?? $f->type }}</td>
+                                <td class="px-2 py-3" x-show="! ubah">{{ $f->is_required ? 'Ya' : 'Tidak' }}</td>
+                                <td class="px-4 py-3 text-right whitespace-nowrap" x-show="! ubah && ! hapus">
+                                    <button type="button" @click="ubah = true" class="text-[13px] font-bold text-brand-700 hover:underline">Ubah</button>
+                                    <button type="button" @click="hapus = true" class="ml-3 text-[13px] font-bold text-bahaya-800 hover:underline">Hapus</button>
+                                </td>
+                                <td class="px-4 py-3 text-right" x-show="hapus" x-cloak>
+                                    <form method="POST" action="{{ route('staff.letter-types.fields.destroy', $f) }}#kolom" class="inline-flex items-center gap-2">
+                                        @csrf @method('DELETE')
+                                        <button type="button" @click="hapus = false" class="min-h-8 rounded-lg border-[1.5px] border-line px-2.5 text-xs font-bold">Batal</button>
+                                        <button class="min-h-8 rounded-lg bg-bahaya px-2.5 text-xs font-bold text-white">Hapus</button>
+                                    </form>
+                                </td>
+                                <td colspan="5" class="px-4 py-3" x-show="ubah" x-cloak>
+                                    <form method="POST" action="{{ route('staff.letter-types.fields.update', $f) }}#kolom" class="flex flex-wrap items-center gap-2">
+                                        @csrf @method('PUT')
+                                        <code class="font-mono text-xs">{{ PlaceholderCatalog::tag($f->key) }}</code>
+                                        <input name="label" value="{{ $f->label }}" required aria-label="Label" class="{{ $ctl }} min-w-40 flex-1">
+                                        <select name="type" aria-label="Tipe" class="{{ $ctl }}">@foreach (LetterTypeField::TYPES as $k => $l)<option value="{{ $k }}" @selected($f->type === $k)>{{ $l }}</option>@endforeach</select>
+                                        <label class="flex items-center gap-1.5 text-sm"><input type="checkbox" name="is_required" value="1" @checked($f->is_required) class="size-4 accent-brand-700">Wajib</label>
+                                        <button class="min-h-10 rounded-lg bg-brand-700 px-3 text-sm font-bold text-white">Simpan</button>
+                                        <button type="button" @click="ubah = false" class="min-h-10 rounded-lg border-[1.5px] border-line px-3 text-sm font-bold">Batal</button>
+                                    </form>
+                                </td>
+                            </tr>
+                        @empty
+                            <tr><td colspan="5" class="px-4 py-4 text-sm text-muted">Belum ada kolom tambahan. Data diri (nama, NIK, alamat, dan lainnya) sudah otomatis tersedia.</td></tr>
+                        @endforelse
+                    </tbody>
+                </table>
+            </div>
+            <div class="border-t border-[#E4E9E5] px-4 py-3.5">
+                <button type="button" x-show="! tambah" @click="tambah = true" class="tekan min-h-[42px] rounded-[10px] border-[1.5px] border-dashed border-line-strong bg-white px-3.5 text-sm font-bold text-brand-700 hover:border-brand-700">+ Tambah kolom</button>
+                <form x-show="tambah" x-cloak method="POST" action="{{ route('staff.letter-types.fields.store', $type) }}#kolom" class="buka flex flex-wrap items-end gap-2">
+                    @csrf
+                    <label class="flex flex-col gap-1 text-xs font-semibold">Kode<input name="key" value="{{ old('key') }}" placeholder="nama_usaha" required class="{{ $ctl }} font-mono"></label>
+                    <label class="flex min-w-40 flex-1 flex-col gap-1 text-xs font-semibold">Label di formulir<input name="label" value="{{ old('label') }}" placeholder="Nama usaha" required class="{{ $ctl }}"></label>
+                    <label class="flex flex-col gap-1 text-xs font-semibold">Tipe<select name="type" class="{{ $ctl }}">@foreach (LetterTypeField::TYPES as $k => $l)<option value="{{ $k }}">{{ $l }}</option>@endforeach</select></label>
+                    <label class="flex min-h-10 items-center gap-1.5 text-sm"><input type="checkbox" name="is_required" value="1" checked class="size-4 accent-brand-700">Wajib</label>
+                    <button class="min-h-10 rounded-lg bg-brand-700 px-3.5 text-sm font-bold text-white">Tambah</button>
+                    @if ($errors->hasAny(['key', 'label']))<p class="w-full text-xs text-bahaya-800">{{ $errors->first('key') ?: $errors->first('label') }}</p>@endif
+                </form>
+            </div>
+        </section>
+
+        {{-- Berkas pendukung --}}
+        <section id="panel-berkas" role="tabpanel" aria-labelledby="tab-berkas" x-show="tab === 'berkas'" x-cloak class="buka mt-[18px] flex max-w-[760px] flex-col gap-3.5 rounded-2xl border-[1.5px] border-line bg-white p-5">
+            <label class="flex items-center gap-2.5 text-[15px] font-semibold">
+                <input type="checkbox" class="size-5 accent-brand-700" @checked($type->needs_attachments)
+                    @change="const f = document.getElementById('form-detail'); f.querySelector('[name=needs_attachments]').value = $event.target.checked ? 1 : 0; f.action = f.action.replace(/#.*$/, '') + '#berkas'; f.requestSubmit()">
+                Surat ini meminta berkas pendukung
+            </label>
+            @foreach ($type->requirements as $req)
+                <form method="POST" action="{{ route('staff.letter-types.requirements.update', $req) }}#berkas" class="flex flex-wrap items-center gap-3 rounded-xl bg-page px-3.5 py-3 {{ $type->needs_attachments ? '' : 'opacity-60' }}" x-data="{ hapus: false }">
+                    @csrf @method('PUT')
+                    <input name="name" value="{{ $req->name }}" required aria-label="Nama berkas" class="min-w-0 flex-1 border-0 bg-transparent text-[15px] font-semibold focus:outline-none">
+                    <select name="is_required" aria-label="Sifat berkas" class="{{ $ctl }}" @change="$el.form.requestSubmit()">
+                        <option value="0" @selected(! $req->is_required)>Boleh dilewati</option>
+                        <option value="1" @selected($req->is_required)>Wajib</option>
+                    </select>
+                    <button class="sr-only">Simpan</button>
+                    <button type="button" x-show="! hapus" @click="hapus = true" aria-label="Hapus {{ $req->name }}" class="flex size-10 items-center justify-center rounded-lg text-bahaya-800 hover:bg-bahaya-50"><x-icon name="trash" class="size-[18px]" stroke-width="2" /></button>
+                    <button type="submit" form="hapus-req-{{ $req->id }}" x-show="hapus" x-cloak class="min-h-10 rounded-lg bg-bahaya px-3 text-sm font-bold text-white">Ya, hapus</button>
+                </form>
+                <form id="hapus-req-{{ $req->id }}" method="POST" action="{{ route('staff.letter-types.requirements.destroy', $req) }}#berkas">@csrf @method('DELETE')</form>
+            @endforeach
+            <form method="POST" action="{{ route('staff.letter-types.requirements.store', $type) }}#berkas" class="flex flex-wrap items-center gap-2">
+                @csrf
+                <input name="name" placeholder="Contoh: surat keterangan dari bidan" required aria-label="Nama berkas baru" class="{{ $ctl }} min-w-52 flex-1">
+                <select name="is_required" aria-label="Sifat berkas" class="{{ $ctl }}"><option value="0">Boleh dilewati</option><option value="1">Wajib</option></select>
+                <button class="min-h-10 rounded-lg border-[1.5px] border-brand-700 px-3.5 text-sm font-bold text-brand-700 hover:bg-brand-50">+ Tambah berkas</button>
+            </form>
+            <p class="text-[13px] text-muted">Foto KTP atau KK tidak boleh diminta sebagai berkas.</p>
+        </section>
     </div>
 </x-layouts.staff>

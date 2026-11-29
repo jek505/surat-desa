@@ -1,4 +1,4 @@
-@props(['name'])
+@props(['name' => null, 'd' => null])
 @php
     // Ikon garis 24px, gaya seragam (dibuat untuk aplikasi ini, mengikuti gaya Lucide).
     $paths = [
@@ -69,7 +69,7 @@
         'surat-skck' => 'M12 3l8 3v6c0 4.5-3.4 7.7-8 9-4.6-1.3-8-4.5-8-9V6l8-3zM9 12l2 2 4-4',
         'surat-kematian' => 'M7 21V10a5 5 0 0 1 10 0v11M4 21h16M10 13h4',
     ];
-    $d = $paths[$name] ?? $paths[str_starts_with($name, 'surat-') ? 'doc' : 'info'];
+    $d = $d ?? ($paths[$name] ?? $paths[str_starts_with((string) $name, 'surat-') ? 'doc' : 'info']);
 @endphp
 <svg {{ $attributes->merge(['class' => 'size-5', 'stroke-width' => '1.9']) }} fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
     <path d="{{ $d }}" />

@@ -26,7 +26,7 @@ class LetterRequestController extends Controller
 
     public function choose(): View
     {
-        return view('citizen.requests.choose', ['types' => LetterType::query()->active()->get()]);
+        return view('citizen.requests.choose', ['types' => LetterType::query()->active()->with('requirements')->get()]);
     }
 
     public function create(Request $request, LetterType $type): View
@@ -73,7 +73,7 @@ class LetterRequestController extends Controller
         $letterRequest = $this->workflow->submit($user, $type, $relationship, $data, $request->input('notes'), LetterForm::files($request, $type));
 
         return redirect()->route('citizen.requests.show', $letterRequest)
-            ->with('success', 'Pengajuan terkirim dengan kode '.$letterRequest->code.'. Pantau progresnya di halaman ini.');
+            ->with('terkirim', true);
     }
 
     public function show(Request $request, LetterRequest $letterRequest): View

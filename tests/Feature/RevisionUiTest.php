@@ -61,15 +61,21 @@ it('pratinjau gagal mengembalikan pesan jelas, bukan error 500', function () {
         ->assertStatus(503)->assertSee('LIBREOFFICE_PATH');
 });
 
-it('dasbor petugas berisi data grafik', function () {
+it('dasbor admin berisi grafik surat terbit, dasbor operator berisi daftar kerja', function () {
     $workflow = app(RequestWorkflow::class);
     $operator = User::factory()->operator()->create();
+    $waiting = submitted();
     $workflow->approve(submitted(), $operator);
 
+    $this->actingAs(User::factory()->admin()->create())->get('/admin')->assertOk()
+        ->assertSee('Surat terbit per bulan')
+        ->assertSee('Per jenis surat')
+        ->assertSee('Rata-rata proses');
+
     $this->actingAs($operator)->get('/admin')->assertOk()
-        ->assertSee('id="chart-data"', false)
-        ->assertSee('Surat terbit per jenis')
-        ->assertSee('Rata-rata lama proses');
+        ->assertSee('Pekerjaan hari ini')
+        ->assertSee('Perlu diperiksa')
+        ->assertSee($waiting->code);
 });
 
 it('warga memiliki halaman akun', function () {

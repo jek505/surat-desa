@@ -85,6 +85,8 @@ Route::prefix('admin')->name('staff.')->middleware(['auth', 'password.changed', 
         Route::get('/warga/{user}/nik', [Staff\CitizenController::class, 'revealNik'])->name('citizens.nik');
         Route::put('/warga/{user}/identitas', [Staff\CitizenController::class, 'updateIdentity'])->name('citizens.identity');
 
+        Route::post('/antrean-ttd/cetak', [Staff\SignatureQueueController::class, 'print'])->name('signatures.print');
+
         Route::get('/pengajuan-offline', [Staff\RequestController::class, 'chooseOffline'])->name('requests.offline');
         Route::get('/pengajuan-offline/{type:code}', [Staff\RequestController::class, 'createOffline'])->name('requests.offline.create');
         Route::post('/pengajuan-offline/{type:code}', [Staff\RequestController::class, 'storeOffline'])->name('requests.offline.store');
@@ -103,6 +105,7 @@ Route::prefix('admin')->name('staff.')->middleware(['auth', 'password.changed', 
         Route::post('/agenda/manual', [Staff\AgendaController::class, 'storeManual'])->name('agenda.manual.store');
         Route::post('/agenda/{letter}/batal', [Staff\AgendaController::class, 'cancelManual'])->name('agenda.cancel');
 
+        Route::patch('/pengumuman/{announcement}/aktif', [Staff\AnnouncementController::class, 'toggle'])->name('announcements.toggle');
         Route::resource('pengumuman', Staff\AnnouncementController::class)->only(['index', 'store', 'update', 'destroy'])
             ->parameters(['pengumuman' => 'announcement'])->names('announcements');
     });

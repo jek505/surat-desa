@@ -5,6 +5,7 @@ use App\Enums\RequestStatus;
 use App\Models\LetterRequest;
 use App\Models\Setting;
 use App\Models\User;
+use App\Services\RequestWorkflow;
 use App\Support\Roman;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
@@ -152,6 +153,20 @@ it('operator membuat pengajuan offline', function () {
     expect($request->user_id)->toBeNull()->and($request->created_by)->toBe($operator->id);
 });
 
+it('pengajuan datang langsung bisa langsung disetujui dan dikabari lewat nomor WA yang dicatat', function () {
+    $operator = User::factory()->operator()->create();
+
+    $this->actingAs($operator)->post('/admin/pengajuan-offline/domisili', personData(['contact_phone' => '0812-7777-1234', 'approve' => '1']))->assertRedirect();
+    $request = LetterRequest::query()->firstOrFail();
+    expect($request->status)->toBe(RequestStatus::Approved)
+        ->and($request->contactPhone())->toBe('6281277771234')
+        ->and($request->whatsappUrl())->toStartWith('https://wa.me/6281277771234');
+
+    // Koreksi data tidak menghapus nomor kontak.
+    $this->actingAs($operator)->put("/admin/pengajuan/{$request->code}", personData(['name' => 'Budi S.']))->assertRedirect();
+    expect($request->fresh()->contactPhone())->toBe('6281277771234');
+});
+
 it('koreksi data setelah disetujui tetap memakai nomor yang sama', function () {
     $operator = User::factory()->operator()->create();
     $this->actingAs(warga())->post('/ajukan/domisili', personData());
@@ -193,3 +208,21 @@ it('petugas mengunduh PDF final surat yang disetujui', function () {
         ->assertOk()->assertHeader('content-type', 'application/pdf');
     expect($request->fresh()->status)->toBe(RequestStatus::AwaitingSignature);
 })->skip(fn () => tanpaLibreOffice(), ALASAN_LIBREOFFICE);
+
+it('mencetak beberapa surat sekaligus dalam satu berkas ZIP dan mencatat penerima beserta hubungannya', function () {
+    $operator = User::factory()->operator()->create();
+    $workflow = app(RequestWorkflow::class);
+    $a = submitted();
+    $b = submitted();
+    $workflow->approve($a, $operator);
+    $workflow->approve($b, $operator);
+
+    $this->actingAs($operator)->post('/admin/antrean-ttd/cetak', ['ids' => [$a->id, $b->id]])
+        ->assertOk()->assertHeader('content-type', 'application/zip');
+    expect($a->fresh()->status)->toBe(RequestStatus::AwaitingSignature)
+        ->and($b->fresh()->status)->toBe(RequestStatus::AwaitingSignature);
+
+    $workflow->markSigned($a->fresh(), $operator);
+    $this->actingAs($operator)->post("/admin/pengajuan/{$a->code}/serahkan", ['recipient' => 'Ani', 'relation' => 'istri pemohon'])->assertRedirect();
+    expect($a->fresh()->letter->recipient_name)->toBe('Ani (istri pemohon)');
+});

@@ -39,7 +39,9 @@ class CitizenController extends Controller
             ->withCount('letterRequests')
             ->latest()->paginate(20)->withQueryString();
 
-        return view('staff.citizens.index', compact('users', 'status', 'search'));
+        $counts = User::query()->where('role', Role::Warga)->selectRaw('status, count(*) as total')->groupBy('status')->pluck('total', 'status');
+
+        return view('staff.citizens.index', compact('users', 'status', 'search', 'counts'));
     }
 
     public function show(User $user): View

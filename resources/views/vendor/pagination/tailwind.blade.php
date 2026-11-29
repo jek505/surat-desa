@@ -1,35 +1,27 @@
+{{-- Mockup "Pengajuan · daftar": nomor halaman 36 px, halaman aktif hijau --}}
 @if ($paginator->hasPages())
-    <nav role="navigation" aria-label="Halaman" class="flex flex-wrap items-center justify-between gap-3 text-sm">
-        <p class="text-muted">
-            Menampilkan <span class="kode text-ink">{{ $paginator->firstItem() }}–{{ $paginator->lastItem() }}</span>
-            dari <span class="kode text-ink">{{ $paginator->total() }}</span>
-        </p>
-        <div class="flex items-center gap-1">
-            @if ($paginator->onFirstPage())
-                <span class="flex size-10 items-center justify-center rounded-lg text-line-strong" aria-disabled="true" aria-label="Sebelumnya"><x-icon name="back" class="size-4" /></span>
-            @else
-                <a href="{{ $paginator->previousPageUrl() }}" rel="prev" class="flex size-10 items-center justify-center rounded-lg text-ink hover:bg-white hover:ring-1 hover:ring-line" aria-label="Sebelumnya"><x-icon name="back" class="size-4" /></a>
-            @endif
-
+    <nav role="navigation" aria-label="Halaman" class="flex flex-wrap items-center justify-between gap-3 text-sm text-muted">
+        <span>Menampilkan {{ $paginator->firstItem() }}–{{ $paginator->lastItem() }} dari {{ $paginator->total() }}</span>
+        <div class="flex flex-wrap items-center gap-1.5">
+            @unless ($paginator->onFirstPage())
+                <a href="{{ $paginator->previousPageUrl() }}" rel="prev" class="flex min-h-9 items-center rounded-lg border-[1.5px] border-line px-3 font-semibold text-brand-700 no-underline hover:border-brand-700">Sebelumnya</a>
+            @endunless
             @foreach ($elements as $element)
                 @if (is_string($element))
-                    <span class="hidden px-1 text-muted sm:inline">…</span>
+                    <span class="px-1">…</span>
                 @endif
                 @if (is_array($element))
                     @foreach ($element as $page => $url)
                         @if ($page == $paginator->currentPage())
-                            <span aria-current="page" class="kode flex size-10 items-center justify-center rounded-lg bg-ink text-white">{{ $page }}</span>
+                            <span aria-current="page" class="flex min-h-9 min-w-9 items-center justify-center rounded-lg bg-brand-700 font-bold text-white">{{ $page }}</span>
                         @else
-                            <a href="{{ $url }}" class="kode hidden size-10 items-center justify-center rounded-lg text-ink hover:bg-white hover:ring-1 hover:ring-line sm:flex" aria-label="Halaman {{ $page }}">{{ $page }}</a>
+                            <a href="{{ $url }}" aria-label="Halaman {{ $page }}" class="hidden min-h-9 min-w-9 items-center justify-center rounded-lg border-[1.5px] border-line text-brand-700 no-underline hover:border-brand-700 sm:flex">{{ $page }}</a>
                         @endif
                     @endforeach
                 @endif
             @endforeach
-
             @if ($paginator->hasMorePages())
-                <a href="{{ $paginator->nextPageUrl() }}" rel="next" class="flex h-10 items-center gap-1 rounded-lg px-3 font-semibold text-brand-700 hover:bg-white hover:ring-1 hover:ring-line" aria-label="Berikutnya">Berikutnya <x-icon name="chevron" class="size-4" /></a>
-            @else
-                <span class="flex size-10 items-center justify-center rounded-lg text-line-strong" aria-disabled="true" aria-label="Berikutnya"><x-icon name="chevron" class="size-4" /></span>
+                <a href="{{ $paginator->nextPageUrl() }}" rel="next" class="flex min-h-9 items-center rounded-lg border-[1.5px] border-line px-3 font-semibold text-brand-700 no-underline hover:border-brand-700">Berikutnya</a>
             @endif
         </div>
     </nav>

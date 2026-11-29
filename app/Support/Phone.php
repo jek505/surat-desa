@@ -27,6 +27,9 @@ class Phone
             return '-';
         }
 
-        return '0'.substr($phone, 2);
+        // 0812-3456-7890: dikelompokkan agar mudah dibaca dan didiktekan.
+        $local = '0'.substr($phone, 2);
+
+        return implode('-', array_filter([substr($local, 0, 4), substr($local, 4, 4), substr($local, 8)], 'strlen'));
     }
 }

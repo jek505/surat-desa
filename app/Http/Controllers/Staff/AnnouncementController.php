@@ -29,6 +29,14 @@ class AnnouncementController extends Controller
         return back()->with('success', 'Pengumuman diperbarui.');
     }
 
+    /** Sakelar tampil/sembunyi dari daftar (mockup Pengumuman). */
+    public function toggle(Announcement $announcement): RedirectResponse
+    {
+        $announcement->update(['is_active' => ! $announcement->is_active]);
+
+        return back()->with('success', $announcement->is_active ? 'Pengumuman ditampilkan.' : 'Pengumuman disembunyikan.');
+    }
+
     public function destroy(Announcement $announcement): RedirectResponse
     {
         $announcement->delete();

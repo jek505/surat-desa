@@ -95,3 +95,14 @@ it('pengajuan ditolak tidak memakai nomor', function () {
 
     expect(Letter::query()->count())->toBe(0)->and(approveNew()->sequence)->toBe(1);
 });
+
+it('surat manual tanpa nomor lengkap memakai pola penomoran desa', function () {
+    $type = letterType();
+    $this->actingAs(User::factory()->operator()->create())->post('/admin/agenda/manual', [
+        'letter_type_id' => $type->id, 'sequence' => 7, 'issued_on' => today()->toDateString(),
+        'subject_name' => 'Pak Manual', 'reason' => 'Listrik padam',
+    ])->assertRedirect(route('staff.agenda.index'));
+
+    $expected = app(LetterNumberService::class)->format($type, 7, today());
+    expect(Letter::query()->where('number', $expected)->exists())->toBeTrue();
+});

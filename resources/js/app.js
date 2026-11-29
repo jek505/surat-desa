@@ -1,4 +1,6 @@
 import Alpine from 'alpinejs';
+import pemotongGambar from './pemotong-gambar';
+import formSurat, { berkas } from './form-surat';
 
 window.Alpine = Alpine;
 
@@ -30,6 +32,14 @@ Alpine.data('brandColor', (initial) => ({
         return this.ratio() >= 4.5;
     },
 }));
+
+// Formulir pengajuan surat warga (isi → pratinjau → kirim).
+Alpine.store('form', { tahap: 'isi' });
+Alpine.data('formSurat', formSurat);
+Alpine.data('berkas', berkas);
+
+// Unggah foto profil / logo dengan pengaturan letak.
+Alpine.data('pemotongGambar', pemotongGambar);
 
 // Salin teks (kode pengajuan) dengan umpan balik "Tersalin".
 Alpine.data('salin', (text) => ({
@@ -84,10 +94,5 @@ document.addEventListener('invalid', (e) => {
 ['input', 'change'].forEach((type) => document.addEventListener(type, (e) => {
     if (e.target.setCustomValidity) e.target.setCustomValidity('');
 }, true));
-
-// Grafik dasbor petugas dimuat hanya di halaman yang membutuhkannya.
-if (document.querySelector('[data-chart]')) {
-    import('./charts').then((m) => m.renderCharts());
-}
 
 Alpine.start();

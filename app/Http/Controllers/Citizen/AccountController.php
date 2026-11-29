@@ -7,11 +7,13 @@ use App\Models\User;
 use App\Services\AccountRecovery;
 use App\Services\ActivityLogger;
 use App\Services\ProfilePhotoService;
+use App\Support\ImageCrop;
 use App\Support\Phone;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Cookie;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
@@ -29,11 +31,12 @@ class AccountController extends Controller
     public function uploadPhoto(Request $request, ProfilePhotoService $photos): RedirectResponse
     {
         $request->validate([
-            'photo' => ['required', 'file', 'mimes:jpg,jpeg,png,webp', 'max:2048', 'dimensions:min_width=64,min_height=64'],
+            'photo' => ['required', 'file', 'mimes:jpg,jpeg,png,webp', 'max:5120', 'dimensions:min_width=64,min_height=64'],
+            ...ImageCrop::rules(),
         ], [], ['photo' => 'foto profil']);
 
         try {
-            $photos->store($request->user(), $request->file('photo'));
+            $photos->store($request->user(), $request->file('photo'), $request->input('crop'));
         } catch (RuntimeException $e) {
             return back()->withErrors(['photo' => $e->getMessage()]);
         }
@@ -126,13 +129,6 @@ class AccountController extends Controller
             return back()->withErrors(['confirm' => 'Masih ada '.$running->count().' pengajuan yang berjalan. Batalkan atau tunggu sampai selesai, lalu hapus akun.']);
         }
 
-        // Logout DULU. Auth::logout() memutar remember_token lalu memanggil $user->save();
-        // bila dipanggil setelah delete(), save() pada model yang sudah dihapus akan
-        // meng-INSERT ulang akun dengan id yang sama.
-        Auth::logout();
-        $request->session()->invalidate();
-        $request->session()->regenerateToken();
-
         DB::transaction(function () use ($user, $photos, $recovery) {
             $photos->remove($user);
             foreach ($user->letterRequests()->with('attachments')->get() as $r) {
@@ -146,6 +142,14 @@ class AccountController extends Controller
             $recovery->endSessions($user);
             $user->delete();
         });
+
+        // JANGAN Auth::logout() di sini: logout memutar remember_token lalu memanggil
+        // $user->save(), dan save() pada model yang sudah dihapus meng-INSERT ulang akun
+        // dengan id yang sama. forgetUser() hanya melepas user dari guard.
+        Auth::guard()->forgetUser();
+        Cookie::queue(Cookie::forget(Auth::guard()->getRecallerName()));
+        $request->session()->invalidate();
+        $request->session()->regenerateToken();
 
         return redirect()->route('home')->with('success', 'Akun Anda sudah dihapus. Terima kasih telah memakai layanan ini.');
     }

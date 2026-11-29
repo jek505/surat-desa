@@ -3,36 +3,26 @@
 namespace App\Services;
 
 use App\Models\Setting;
-use App\Support\Gd;
+use App\Support\ImageCrop;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
-use RuntimeException;
 
-/** Logo desa: diunggah admin, disimpan ulang lewat GD agar metadata dan isi berbahaya terbuang. */
+/** Logo desa: diunggah admin, dipotong persegi, disimpan ulang lewat GD agar metadata dan isi berbahaya terbuang. */
 class BrandingService
 {
     public const MAX_SIZE = 512;
 
-    public function storeLogo(UploadedFile $file): string
+    /**
+     * Logo dipotong persegi sesuai posisi yang diatur admin. Boleh diperkecil sehingga
+     * seluruh logo masuk lingkaran; sisa ruang dibiarkan transparan.
+     *
+     * @param  array{x?: mixed, y?: mixed, size?: mixed}|null  $crop
+     */
+    public function storeLogo(UploadedFile $file, ?array $crop = null): string
     {
-        Gd::ensure();
-        $source = @imagecreatefromstring((string) file_get_contents($file->getRealPath()));
-        if (! $source) {
-            throw new RuntimeException('Berkas bukan gambar yang dapat dibaca.');
-        }
-
-        $w = imagesx($source);
-        $h = imagesy($source);
-        $scale = min(1, self::MAX_SIZE / max($w, $h));
-        $nw = max(1, (int) round($w * $scale));
-        $nh = max(1, (int) round($h * $scale));
-
-        $canvas = imagecreatetruecolor($nw, $nh);
-        imagealphablending($canvas, false);
-        imagesavealpha($canvas, true);
-        imagefill($canvas, 0, 0, imagecolorallocatealpha($canvas, 0, 0, 0, 127));
-        imagecopyresampled($canvas, $source, 0, 0, 0, 0, $nw, $nh, $w, $h);
+        $source = ImageCrop::load($file);
+        $canvas = ImageCrop::square($source, $crop, self::MAX_SIZE, transparent: true, allowOutside: true);
 
         ob_start();
         imagepng($canvas, null, 9);
@@ -50,6 +40,16 @@ class BrandingService
         }
 
         return $path;
+    }
+
+    /** URL logo yang berubah setiap kali logo, nama desa, atau warna diganti (cache browser ikut segar). */
+    public static function logoUrl(): string
+    {
+        $version = substr(md5(implode('|', [
+            Setting::get('logo_path'), Setting::get('village_name'), Setting::get('brand_color'),
+        ])), 0, 10);
+
+        return route('public.logo', ['v' => $version]);
     }
 
     public function removeLogo(): void

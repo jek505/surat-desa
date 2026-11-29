@@ -95,3 +95,28 @@ it('warga mengelola data keluarga tetapi tidak bisa menghapus data diri', functi
     $this->actingAs($citizen)->put("/data-keluarga/{$citizen->selfPerson->id}", personData(['name' => 'Ganti Nama']));
     expect($citizen->selfPerson->fresh()->name)->toBe($citizen->name);
 });
+
+it('halaman yang tidak ada memakai tampilan galat desa', function () {
+    $this->get('/halaman-yang-tidak-ada')->assertNotFound()
+        ->assertSee('Halaman ini tidak ada')->assertSee('Ke beranda');
+});
+
+it('kebijakan privasi sesuai fitur yang ada: warga bisa menghapus akun sendiri', function () {
+    $this->get('/kebijakan-privasi')->assertOk()
+        ->assertSee('Akun › Hapus akun', false)->assertSee('Berapa lama data disimpan')
+        ->assertDontSee('menghapus akun, hubungi kantor desa');
+});
+
+it('syarat surat menampilkan data formulir, berkas, dan tombol ajukan', function () {
+    $this->get('/syarat-surat')->assertOk()
+        ->assertSee('Data di formulir')->assertSee('Tidak perlu berkas')->assertSee('Ajukan surat ini')
+        ->assertSee(route('login'), false);
+
+    $this->actingAs(warga())->get('/syarat-surat')->assertSee(route('citizen.requests.create', letterType('domisili')), false);
+});
+
+it('masuk dengan nomor tanpa awalan 0 (kolom berawalan +62)', function () {
+    $user = warga();
+    $this->post('/masuk', ['phone' => substr($user->phone, 2), 'password' => 'password'])->assertRedirect();
+    $this->assertAuthenticatedAs($user);
+});

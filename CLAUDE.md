@@ -36,7 +36,8 @@ Rancangan lengkap: `docs/Rancangan_Sistem_Surat_Desa_Otomatis_v3.2.docx`
 - Peran: kolom `role` + middleware `role:` (tanpa spatie/permission)
 - Log aktivitas: tabel `activity_logs` + `App\Services\ActivityLogger`
 - Ekspor buku agenda: CSV (bisa dibuka Excel)
-- Grafik dasbor: Chart.js (`resources/js/charts.js`, dimuat hanya di halaman yang punya `[data-chart]`)
+- Grafik dasbor: batang CSS biasa (tanpa pustaka grafik), mengikuti mockup
+- Tampilan: setiap halaman mengikuti artboard mockup kanvas Design; layout warga `x-layouts.warga` (HP), petugas `x-layouts.staff` (sidebar). Animasi memakai kelas dari mockup di `resources/css/app.css`
 - Bahasa: `lang/id` + locale dipaksa `id`; pesan validasi browser diterjemahkan di `resources/js/app.js`
 - Cek LibreOffice: `php artisan suratdesa:cek-libreoffice`
 - Tugas terjadwal: `php artisan suratdesa:perawatan` (dijadwalkan tiap jam)

@@ -2,6 +2,7 @@
 
 use App\Models\Setting;
 use App\Models\User;
+use App\Services\BrandingService;
 use App\Support\Color;
 use App\Support\Nik;
 use Illuminate\Http\UploadedFile;
@@ -50,8 +51,11 @@ it('logo desa diunggah ulang sebagai PNG dan dipakai di halaman publik', functio
 
     $path = Setting::get('logo_path');
     Storage::disk('local')->assertExists($path);
-    [$w, $h] = getimagesizefromstring(Storage::disk('local')->get($path));
-    expect($w)->toBe(512)->and($h)->toBe(384);
+    $png = Storage::disk('local')->get($path);
+    [$w, $h] = getimagesizefromstring($png);
+    // Bawaan: seluruh logo 800x600 dimuat di persegi 512, sisa atas-bawah transparan.
+    expect($w)->toBe(512)->and($h)->toBe(512)
+        ->and((imagecolorat(imagecreatefromstring($png), 256, 2) >> 24) & 0x7F)->toBe(127);
     $this->get('/logo-desa')->assertOk()->assertHeader('Content-Type', 'image/png');
 
     $this->actingAs($admin)->delete('/admin/pengaturan/logo');
@@ -110,4 +114,32 @@ it('enkripsi ulang membuka data dengan kunci lama dan menguncinya dengan kunci b
     Crypt::clearResolvedInstances();
     User::encryptUsing(app('encrypter'));
     expect($user->fresh()->nik)->toBe('1208010101900010');
+});
+
+it('logo boleh diperkecil sehingga ada ruang transparan di sekelilingnya', function () {
+    Storage::fake('local');
+    $admin = User::factory()->admin()->create();
+
+    // Potongan 400 px untuk gambar 200x200 di tengah: logo mengecil, tepinya transparan.
+    $this->actingAs($admin)->post('/admin/pengaturan/logo', [
+        'logo' => UploadedFile::fake()->image('logo.png', 200, 200),
+        'crop' => ['x' => -100, 'y' => -100, 'size' => 400],
+    ])->assertSessionHasNoErrors();
+
+    $image = imagecreatefromstring(Storage::disk('local')->get(Setting::get('logo_path')));
+    expect(imagesx($image))->toBe(400)
+        ->and((imagecolorat($image, 5, 5) >> 24) & 0x7F)->toBe(127)
+        ->and((imagecolorat($image, 200, 200) >> 24) & 0x7F)->toBe(0);
+});
+
+it('alamat logo berubah setelah logo diganti agar cache browser tidak menampilkan logo lama', function () {
+    Storage::fake('local');
+    $admin = User::factory()->admin()->create();
+    $before = BrandingService::logoUrl();
+
+    $this->actingAs($admin)->post('/admin/pengaturan/logo', ['logo' => UploadedFile::fake()->image('logo.png', 300, 300)]);
+
+    $after = BrandingService::logoUrl();
+    expect($after)->not->toBe($before)->toContain('/logo-desa?v=');
+    $this->get('/')->assertSee($after, false);
 });

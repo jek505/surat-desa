@@ -1,31 +1,34 @@
 @php
     $user = auth()->user();
-    $layout = $user->isStaff() ? 'layouts.staff' : 'layouts.app';
+    $wajib = $user->must_change_password;
+    $input = 'block w-full rounded-xl border-[1.5px] border-line-strong bg-white px-3.5 py-[13px] text-[17px] text-ink focus:border-brand-700 focus:ring-3 focus:ring-brand-700/20 focus:outline-none';
 @endphp
-<x-dynamic-component :component="$layout" title="Ganti kata sandi">
-    <div class="mx-auto max-w-md">
-        @unless ($user->isStaff())
-            <h1 class="text-2xl font-extrabold tracking-tight">Ganti kata sandi</h1>
-        @endunless
-        @if ($user->must_change_password)
-            <div class="mt-4 flex gap-3 rounded-2xl border-l-4 border-kuning bg-kuning-50 p-4 text-sm text-kuning-900">
-                <x-icon name="key" class="size-5 shrink-0" />
-                <p>Anda sedang memakai <strong>kata sandi sementara</strong>@if ($user->temporary_password_expires_at) yang berlaku sampai {{ $user->temporary_password_expires_at->translatedFormat('j F, H:i') }}@endif. Buat kata sandi baru untuk melanjutkan.</p>
-            </div>
-        @endif
-        <form method="POST" action="{{ route('password.update') }}" class="card mt-4 space-y-4 p-6 sm:p-7">
-            @csrf @method('PUT')
-            <x-field :label="$user->must_change_password ? 'Kata sandi sementara' : 'Kata sandi saat ini'" name="current_password">
-                <x-password-input name="current_password" required />
-            </x-field>
-            <x-field label="Kata sandi baru" name="password" hint="Minimal 8 karakter, berbeda dari yang lama.">
-                <x-password-input name="password" autocomplete="new-password" minlength="8" required />
-            </x-field>
-            <x-field label="Ulangi kata sandi baru" name="password_confirmation">
-                <x-password-input name="password_confirmation" autocomplete="new-password" required />
-            </x-field>
-            <button class="btn-primary w-full">Simpan kata sandi</button>
-            <p class="text-xs text-muted">Setelah diganti, sesi di perangkat lain akan diakhiri.</p>
-        </form>
-    </div>
-</x-dynamic-component>
+@if ($user->isStaff())
+    <x-layouts.staff title="Ganti kata sandi">
+        <div class="mx-auto max-w-md">
+            @include('auth.partials.password-form', ['input' => $input, 'wajib' => $wajib, 'user' => $user])
+            <button form="form-sandi" class="tekan mt-5 min-h-[54px] w-full rounded-[14px] bg-brand-700 text-base font-bold text-white hover:bg-brand-800">Simpan kata sandi</button>
+        </div>
+    </x-layouts.staff>
+@else
+    {{-- Mockup "Ganti kata sandi" --}}
+    <x-layouts.warga :title="$wajib ? 'Buat kata sandi baru' : 'Ganti kata sandi'">
+        <x-slot:kepala>
+            @if ($wajib)
+                <header class="border-b-[1.5px] border-line bg-white">
+                    <div class="mx-auto max-w-[560px] px-[18px] pt-[18px] pb-3.5">
+                        <h1 class="text-[22px] font-extrabold tracking-[-0.02em]">Buat kata sandi baru</h1>
+                    </div>
+                </header>
+            @else
+                <x-warga.kepala :back="route('citizen.account')" back-label="Akun" title="Ganti kata sandi" />
+            @endif
+        </x-slot:kepala>
+
+        @include('auth.partials.password-form', ['input' => $input, 'wajib' => $wajib, 'user' => $user])
+
+        <x-slot:aksi>
+            <button form="form-sandi" class="tekan min-h-[54px] w-full rounded-[14px] bg-brand-700 text-base font-bold text-white hover:bg-brand-800">Simpan kata sandi</button>
+        </x-slot:aksi>
+    </x-layouts.warga>
+@endif

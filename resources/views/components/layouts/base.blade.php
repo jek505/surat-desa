@@ -14,7 +14,7 @@
     <title>{{ $title ? $title.' · ' : '' }}Layanan Surat {{ $village }}</title>
     <meta property="og:title" content="Layanan Surat {{ $village }}">
     <meta property="og:description" content="Ajukan surat keterangan dari rumah, ambil di kantor desa sekali saja.">
-    <link rel="icon" href="{{ route('public.logo') }}">
+    <link rel="icon" href="{{ \App\Services\BrandingService::logoUrl() }}">
     {{-- Warna utama desa: satu warna dari pengaturan, turunan lainnya dihitung browser. --}}
     <style>
         :root {
