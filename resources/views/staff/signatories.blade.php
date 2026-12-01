@@ -29,6 +29,9 @@
                     </form>
                 </article>
             @endforeach
+            @if ($signatories->hasPages())
+                <div class="mt-2">{{ $signatories->links() }}</div>
+            @endif
         </section>
         <form method="POST" action="{{ route('staff.signatories.store') }}" class="flex min-w-0 flex-[1_1_300px] flex-col gap-3.5 rounded-2xl border-[1.5px] border-line bg-white p-[22px]">
             @csrf

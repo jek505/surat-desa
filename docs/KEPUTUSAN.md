@@ -3,6 +3,15 @@
 Setiap keputusan penting dicatat di sini beserta tanggal dan alasannya.
 Keputusan terbaru di paling atas.
 
+## 2026-12-01 · Penandatangan ke-2, pratinjau sesuai template, hapus jenis/versi surat, dan pagination
+
+| Topik | Keputusan | Alasan |
+|---|---|---|
+| Dua penandatangan | `letter_types` menambah `second_signatory_id` (opsional, harus berbeda dari `signatory_id`), `letters` menyimpan `second_signatory_name` & `second_signatory_title`, dan template mendukung kode `{{nama_penandatangan_2}}` serta `{{jabatan_penandatangan_2}}` | Sebagian surat desa memerlukan tanda tangan 2 pejabat (misalnya Kepala Desa dan Sekretaris Desa / Camat) tanpa memaksa penandatangan kedua untuk semua jenis surat |
+| Pratinjau sesuai template | `DocxTemplate::previewBlocks()` membaca struktur paragraf dan tabel dari file `.docx` aktif lalu merendernya langsung di `x-surat-draf` (baik di langkah pratinjau formulir via Alpine maupun di detail pengajuan warga via server), tetap berwatermark "DRAFT – BELUM SAH" | Pratinjau ringkas sebelumnya memakai teks baku sehingga tidak mencerminkan isi template surat yang sebenarnya, terutama saat LibreOffice tidak terpasang |
+| Hapus jenis & versi surat | Admin dapat menghapus jenis surat yang belum pernah dipakai pengajuan/agenda (`DELETE /admin/jenis-surat/{letterType}`), serta menghapus versi template nonaktif di Riwayat versi (`DELETE /admin/template/{version}`) | Jenis surat yang salah buat/duplikat atau versi template lama perlu bisa dibersihkan; jenis surat yang sudah dipakai tetap ditolak agar riwayat dan buku agenda aman |
+| Pagination daftar | Ditambahkan pada Jenis surat & template (12), Riwayat versi (10), Antrean TTD & Siap diambil (20, parameter halaman terpisah), Penandatangan (20), Akun staf (20), Pilih jenis surat warga (12), dan Keluarga (15) | Daftar yang terus bertambah tetap ringan dan konsisten dengan halaman daftar lainnya |
+
 ## 2026-11-30 · Survei kepuasan masyarakat (IKM)
 
 | Topik | Keputusan | Alasan |

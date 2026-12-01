@@ -29,7 +29,7 @@ class LetterTypeController extends Controller
     public function index(): View
     {
         return view('staff.letter-types.index', [
-            'types' => LetterType::query()->with(['currentVersion', 'signatory', 'requirements'])->withCount(['fields'])->orderBy('sort')->orderBy('name')->get(),
+            'types' => LetterType::query()->with(['currentVersion', 'signatory', 'requirements'])->withCount(['fields'])->orderBy('sort')->orderBy('name')->paginate(12)->withQueryString(),
         ]);
     }
 
@@ -56,10 +56,11 @@ class LetterTypeController extends Controller
 
     public function edit(LetterType $letterType): View
     {
-        $letterType->load(['fields', 'requirements', 'versions.uploader', 'currentVersion']);
+        $letterType->load(['fields', 'requirements', 'currentVersion']);
 
         return view('staff.letter-types.edit', [
             'type' => $letterType,
+            'versions' => $letterType->versions()->with('uploader')->paginate(10)->fragment('template'),
             'signatories' => Signatory::query()->where('is_active', true)->get(),
         ]);
     }
@@ -70,6 +71,26 @@ class LetterTypeController extends Controller
         ActivityLogger::log('letter_type.updated', "Jenis surat {$letterType->name} diubah", $letterType);
 
         return back()->with('success', 'Pengaturan jenis surat disimpan.');
+    }
+
+    public function destroy(LetterType $letterType): RedirectResponse
+    {
+        if ($letterType->requests()->exists() || $letterType->letters()->exists()) {
+            return back()->with('error', 'Jenis surat tidak bisa dihapus karena sudah memiliki pengajuan atau surat keluar. Nonaktifkan saja.');
+        }
+
+        $name = $letterType->name;
+        DB::transaction(function () use ($letterType) {
+            foreach ($letterType->versions as $version) {
+                Storage::disk('local')->delete($version->file_path);
+            }
+            $letterType->update(['current_version_id' => null]);
+            $letterType->delete();
+        });
+
+        ActivityLogger::log('letter_type.deleted', "Jenis surat {$name} dihapus");
+
+        return redirect()->route('staff.letter-types.index')->with('success', "Jenis surat {$name} dihapus.");
     }
 
     public function duplicate(LetterType $letterType, TemplateService $templates): RedirectResponse
@@ -212,6 +233,21 @@ class LetterTypeController extends Controller
         return back()->with('success', "Template dikembalikan ke versi {$version->version}.");
     }
 
+    public function destroyVersion(LetterTypeVersion $version): RedirectResponse
+    {
+        $type = $version->letterType;
+        if ($version->id === $type->current_version_id) {
+            return back()->with('error', 'Versi template yang sedang dipakai tidak bisa dihapus.');
+        }
+
+        $num = $version->version;
+        Storage::disk('local')->delete($version->file_path);
+        $version->delete();
+        ActivityLogger::log('template.deleted', "Template {$type->name} versi {$num} dihapus", $type);
+
+        return back()->with('success', "Template versi {$num} dihapus.");
+    }
+
     public function storeField(Request $request, LetterType $letterType): RedirectResponse
     {
         $data = $request->validate([
@@ -278,9 +314,16 @@ class LetterTypeController extends Controller
             'description' => ['nullable', 'string', 'max:500'],
             'estimated_days' => ['required', 'integer', 'min:1', 'max:30'],
             'signatory_id' => ['nullable', 'exists:signatories,id'],
+            'second_signatory_id' => ['nullable', 'exists:signatories,id', 'different:signatory_id'],
             'needs_attachments' => ['boolean'],
             'is_active' => ['boolean'],
-        ], [], ['name' => 'nama surat', 'classification_code' => 'kode klasifikasi', 'estimated_days' => 'perkiraan lama proses', 'signatory_id' => 'penandatangan']);
+        ], ['second_signatory_id.different' => 'Penandatangan 2 harus berbeda dari Penandatangan 1.'], [
+            'name' => 'nama surat',
+            'classification_code' => 'kode klasifikasi',
+            'estimated_days' => 'perkiraan lama proses',
+            'signatory_id' => 'penandatangan',
+            'second_signatory_id' => 'penandatangan 2',
+        ]);
 
         return $data + ['needs_attachments' => false, 'is_active' => false];
     }

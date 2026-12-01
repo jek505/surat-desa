@@ -58,6 +58,9 @@
                     </tbody>
                 </table>
             </div>
+            @if ($users->hasPages())
+                <div class="border-t border-[#E4E9E5] px-4 py-3">{{ $users->links() }}</div>
+            @endif
         </section>
 
         <form method="POST" action="{{ route('staff.users.store') }}" class="flex min-w-0 flex-[1_1_300px] flex-col gap-3.5 rounded-2xl border-[1.5px] border-line bg-white p-[22px]">

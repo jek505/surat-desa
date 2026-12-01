@@ -1,7 +1,12 @@
 {{-- Mockup "2 · Isi data" + langkah pratinjau sebelum dikirim. Juga dipakai untuk memperbaiki pengajuan. --}}
 @php
     use App\Enums\Relationship;
+    use App\Services\DocumentRenderer;
     use Illuminate\Support\Str;
+
+    $renderer = app(DocumentRenderer::class);
+    $templateBlocks = $renderer->previewBlocks($type->currentVersion);
+    $staticValues = $renderer->staticPreviewValues($type);
 
     $user = auth()->user();
     $editing = (bool) $letterRequest;
@@ -66,6 +71,7 @@
             'hasInput' => $hasInput,
             'draftKey' => $editing ? null : 'surat-desa:draf:'.$user->id.':'.$type->code,
             'fields' => $fieldMeta,
+            'staticValues' => $staticValues,
         ]))"
         @lanjut.window="lanjut()" @input="simpanDraf()" @submit="hapusDraf()"
         class="contents">
@@ -232,7 +238,7 @@
                     <h2 class="text-[15px] font-extrabold">Pratinjau</h2>
                     <span class="text-xs text-muted">Belum dikirim</span>
                 </div>
-                <x-surat-draf class="mt-2.5" tinggi="min-h-[250px]" :title="$type->name" alpine="draf()" />
+                <x-surat-draf class="mt-2.5" tinggi="min-h-[250px]" :title="$type->name" :blocks="$templateBlocks" :live="true" alpine="draf()" />
                 <p class="mt-2 text-[13px] text-muted">Nomor surat muncul setelah disetujui petugas.</p>
             </section>
             <template x-if="$store.form.tahap === 'pratinjau' && berkasDipilih().length">

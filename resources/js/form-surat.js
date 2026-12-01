@@ -115,6 +115,31 @@ export default (cfg) => ({
         rows.push(['Keperluan', this.nilai('purpose')]);
         return rows;
     },
+    kodeNilai(kode) {
+        const p = this.person;
+        const map = {
+            nama: p.name,
+            nik: this.nikSamar(),
+            tempat_lahir: p.birth_place,
+            tanggal_lahir: this.tanggal(p.birth_date),
+            ttl: [p.birth_place, this.tanggal(p.birth_date)].filter(Boolean).join(', '),
+            jenis_kelamin: p.gender,
+            agama: p.religion,
+            pekerjaan: p.occupation,
+            status_perkawinan: p.marital_status,
+            kewarganegaraan: p.nationality || 'WNI',
+            alamat: p.address,
+            keperluan: this.nilai('purpose'),
+        };
+        if (kode in map) return map[kode] || '…';
+        if (cfg.fields.some((f) => f.key === kode)) return this.nilai(`fields[${kode}]`) || '…';
+        if (cfg.staticValues && kode in cfg.staticValues) return cfg.staticValues[kode] || '…';
+        return '…';
+    },
+    renderTeks(teks) {
+        if (Alpine.store('form').tahap !== 'pratinjau') return teks;
+        return teks.replace(/\{\{\s*([A-Za-z0-9_]+)\s*\}\}/g, (_, k) => this.kodeNilai(k));
+    },
     berkasDipilih() {
         return [...this.$root.querySelectorAll('input[type=file]')]
             .filter((el) => el.files.length)

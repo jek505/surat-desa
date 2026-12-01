@@ -26,7 +26,7 @@ class LetterRequestController extends Controller
 
     public function choose(): View
     {
-        return view('citizen.requests.choose', ['types' => LetterType::query()->active()->with('requirements')->get()]);
+        return view('citizen.requests.choose', ['types' => LetterType::query()->active()->with('requirements')->paginate(12)->withQueryString()]);
     }
 
     public function create(Request $request, LetterType $type): View

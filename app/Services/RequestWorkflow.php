@@ -134,6 +134,7 @@ class RequestWorkflow
             $date = now();
             $number = $this->numbers->next($type, $date);
             $signatory = $type->signatory;
+            $secondSignatory = $type->secondSignatory;
 
             $letter = Letter::query()->create([
                 'letter_request_id' => $request->id,
@@ -145,6 +146,8 @@ class RequestWorkflow
                 'subject_name' => $request->subject_name,
                 'signatory_name' => $signatory?->name,
                 'signatory_title' => $signatory?->title,
+                'second_signatory_name' => $secondSignatory?->name,
+                'second_signatory_title' => $secondSignatory?->title,
                 'status' => LetterStatus::Active,
                 'created_by' => $staff->id,
             ]);

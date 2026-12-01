@@ -14,10 +14,20 @@
         <a href="{{ route('staff.letter-types.index') }}" class="inline-flex items-center gap-1.5 text-sm font-semibold no-underline hover:text-ink"><x-icon name="arrow-left" class="size-4" stroke-width="2.2" />Jenis surat</a>
         <div class="mt-2.5 flex flex-wrap items-center justify-between gap-3">
             <h1 class="text-[28px] leading-tight font-extrabold tracking-[-0.02em]">{{ Str::after($type->name, 'Surat ') }}</h1>
-            <form method="POST" action="{{ route('staff.letter-types.duplicate', $type) }}">
-                @csrf
-                <button class="tekan min-h-[42px] rounded-[10px] border-[1.5px] border-brand-700 bg-white px-3.5 text-sm font-bold text-brand-700 hover:bg-brand-50">Duplikat</button>
-            </form>
+            <div class="flex flex-wrap items-center gap-2">
+                <form method="POST" action="{{ route('staff.letter-types.duplicate', $type) }}">
+                    @csrf
+                    <button class="tekan min-h-[42px] rounded-[10px] border-[1.5px] border-brand-700 bg-white px-3.5 text-sm font-bold text-brand-700 hover:bg-brand-50">Duplikat</button>
+                </form>
+                <form method="POST" action="{{ route('staff.letter-types.destroy', $type) }}" x-data="{ hapus: false }" class="flex items-center gap-1.5">
+                    @csrf @method('DELETE')
+                    <button type="button" x-show="! hapus" @click="hapus = true" class="tekan inline-flex min-h-[42px] items-center gap-1.5 rounded-[10px] border-[1.5px] border-bahaya bg-white px-3.5 text-sm font-bold text-bahaya-800 hover:bg-bahaya-50">
+                        <x-icon name="trash" class="size-4" stroke-width="2" />Hapus
+                    </button>
+                    <button type="button" x-show="hapus" x-cloak @click="hapus = false" class="min-h-[42px] rounded-[10px] border-[1.5px] border-line bg-white px-3 text-sm font-bold">Batal</button>
+                    <button x-show="hapus" x-cloak class="min-h-[42px] rounded-[10px] bg-bahaya px-3.5 text-sm font-bold text-white hover:bg-bahaya-800">Ya, hapus</button>
+                </form>
+            </div>
         </div>
 
         <div role="tablist" aria-label="Bagian" class="mt-4 flex gap-1 overflow-x-auto border-b-[1.5px] border-line">
@@ -77,7 +87,7 @@
             </div>
             <section class="min-w-0 flex-[1_1_360px] overflow-hidden rounded-2xl border-[1.5px] border-line bg-white">
                 <h2 class="border-b border-[#E4E9E5] px-[18px] py-4 text-[15px] font-extrabold">Riwayat versi</h2>
-                @forelse ($type->versions as $v)
+                @forelse ($versions as $v)
                     @php $dipakai = $v->id === $type->current_version_id; @endphp
                     <div class="flex items-center gap-3 px-[18px] py-3 {{ $loop->first ? '' : 'border-t border-[#E4E9E5]' }}">
                         <span class="w-9 font-mono text-base font-bold">v{{ $v->version }}</span>
@@ -94,11 +104,20 @@
                                 <button type="button" x-show="! yakin" @click="yakin = true" class="min-h-9 rounded-lg border-[1.5px] border-line bg-white px-3 text-[13px] font-bold text-brand-700 hover:border-brand-700">Kembalikan</button>
                                 <button x-show="yakin" x-cloak class="min-h-9 rounded-lg bg-brand-700 px-3 text-[13px] font-bold text-white">Ya, pakai v{{ $v->version }}</button>
                             </form>
+                            <form method="POST" action="{{ route('staff.letter-types.version.destroy', $v) }}#template" x-data="{ hapus: false }" class="flex items-center gap-1">
+                                @csrf @method('DELETE')
+                                <button type="button" x-show="! hapus" @click="hapus = true" aria-label="Hapus versi {{ $v->version }}" class="flex size-9 items-center justify-center rounded-lg text-bahaya-800 hover:bg-bahaya-50"><x-icon name="trash" class="size-[18px]" stroke-width="2" /></button>
+                                <button type="button" x-show="hapus" x-cloak @click="hapus = false" class="min-h-9 rounded-lg border-[1.5px] border-line bg-white px-2.5 text-xs font-bold">Batal</button>
+                                <button x-show="hapus" x-cloak class="min-h-9 rounded-lg bg-bahaya px-2.5 text-xs font-bold text-white">Hapus</button>
+                            </form>
                         @endif
                     </div>
                 @empty
                     <p class="px-[18px] py-4 text-sm text-muted">Belum ada template. Unggah file Word di sebelah kiri.</p>
                 @endforelse
+                @if ($versions->hasPages())
+                    <div class="border-t border-[#E4E9E5] px-[18px] py-3">{{ $versions->links() }}</div>
+                @endif
             </section>
         </div>
 

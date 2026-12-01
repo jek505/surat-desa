@@ -20,7 +20,7 @@ class StaffUserController extends Controller
     public function index(): View
     {
         return view('staff.users', [
-            'users' => User::query()->whereIn('role', Role::staff())->orderBy('role')->orderBy('name')->get(),
+            'users' => User::query()->whereIn('role', Role::staff())->orderBy('role')->orderBy('name')->paginate(20)->withQueryString(),
         ]);
     }
 

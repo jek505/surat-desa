@@ -25,6 +25,7 @@ class DocumentRenderer
         $data = $request->data ?? [];
         $type = $request->letterType;
         $signatory = $type->signatory;
+        $secondSignatory = $type->secondSignatory;
 
         $birthDate = ! empty($data['birth_date']) ? Carbon::parse($data['birth_date']) : null;
         $birthDateText = $birthDate ? $birthDate->locale('id')->translatedFormat('j F Y') : '';
@@ -46,6 +47,8 @@ class DocumentRenderer
             'tanggal_surat' => ($letter?->issued_on ?? now())->locale('id')->translatedFormat('j F Y'),
             'nama_penandatangan' => $letter?->signatory_name ?? $signatory?->name ?? '',
             'jabatan_penandatangan' => $letter?->signatory_title ?? $signatory?->title ?? '',
+            'nama_penandatangan_2' => $letter?->second_signatory_name ?? $secondSignatory?->name ?? '',
+            'jabatan_penandatangan_2' => $letter?->second_signatory_title ?? $secondSignatory?->title ?? '',
         ] + $this->villageValues();
 
         foreach ($type->fields as $field) {
@@ -69,6 +72,41 @@ class DocumentRenderer
             'alamat_desa' => Setting::get('village_address'),
             'kode_pos' => Setting::get('postal_code'),
         ];
+    }
+
+    /** Nilai statis (desa, penandatangan, tanggal) untuk pratinjau langsung di formulir warga. */
+    public function staticPreviewValues(LetterType $type): array
+    {
+        $signatory = $type->signatory;
+        $second = $type->secondSignatory;
+
+        return [
+            'nomor_surat' => '…/…/…',
+            'tanggal_surat' => now()->locale('id')->translatedFormat('j F Y'),
+            'nama_penandatangan' => $signatory?->name ?? '',
+            'jabatan_penandatangan' => $signatory?->title ?? '',
+            'nama_penandatangan_2' => $second?->name ?? '',
+            'jabatan_penandatangan_2' => $second?->title ?? '',
+        ] + $this->villageValues();
+    }
+
+    /** Struktur blok template untuk pratinjau HTML tanpa LibreOffice. */
+    public function previewBlocks(?LetterTypeVersion $version): array
+    {
+        if (! $version) {
+            return [];
+        }
+
+        try {
+            $path = $version->absolutePath();
+            if (! is_file($path)) {
+                return [];
+            }
+
+            return (new DocxTemplate($path))->previewBlocks();
+        } catch (RuntimeException) {
+            return [];
+        }
     }
 
     /** Nilai contoh untuk pratinjau template. */

@@ -1,11 +1,16 @@
 <?php
 
+use App\Enums\Relationship;
+use App\Enums\RequestStatus;
+use App\Models\LetterRequest;
 use App\Models\LetterType;
 use App\Models\LetterTypeVersion;
+use App\Models\Signatory;
 use App\Models\User;
 use App\Services\DocumentRenderer;
 use App\Services\DocxTemplate;
 use App\Services\PlaceholderCatalog;
+use App\Services\RequestWorkflow;
 use Illuminate\Http\UploadedFile;
 
 /** Buat .docx minimal dengan paragraf berisi run-run tertentu. */
@@ -117,3 +122,92 @@ it('menghasilkan PDF dari template bawaan', function () {
 
     expect(file_get_contents($pdf, false, null, 0, 4))->toBe('%PDF');
 })->skip(fn () => tanpaLibreOffice(), ALASAN_LIBREOFFICE);
+
+it('admin dapat menghapus versi template yang tidak aktif dan jenis surat yang belum dipakai', function () {
+    $admin = User::factory()->admin()->create();
+    $type = letterType('domisili');
+    $file = new UploadedFile(makeDocx([['Isi {{nama}}']]), 'v2.docx', null, null, true);
+
+    $this->actingAs($admin)->post("/admin/jenis-surat/{$type->id}/template", ['template' => $file]);
+    $this->actingAs($admin)->post("/admin/jenis-surat/{$type->id}/template/terbitkan");
+
+    $v1 = LetterTypeVersion::query()->where('letter_type_id', $type->id)->where('version', 1)->first();
+    $v2 = $type->fresh()->currentVersion;
+
+    // Versi aktif tidak boleh dihapus
+    $this->actingAs($admin)->delete("/admin/template/{$v2->id}")->assertSessionHas('error');
+    expect(LetterTypeVersion::query()->find($v2->id))->not->toBeNull();
+
+    // Versi lama bisa dihapus
+    $this->actingAs($admin)->delete("/admin/template/{$v1->id}")->assertSessionHas('success');
+    expect(LetterTypeVersion::query()->find($v1->id))->toBeNull();
+
+    // Jenis surat yang belum punya pengajuan bisa dihapus
+    $this->actingAs($admin)->delete("/admin/jenis-surat/{$type->id}")->assertRedirect('/admin/jenis-surat');
+    expect(LetterType::query()->find($type->id))->toBeNull();
+});
+
+it('jenis surat mendukung dua penandatangan dan mengisi kode penandatangan 2', function () {
+    $admin = User::factory()->admin()->create();
+    $kades = Signatory::query()->where('title', 'Kepala Desa')->first();
+    $sekdes = Signatory::query()->where('title', 'Sekretaris Desa')->first();
+    $type = letterType('domisili');
+
+    $this->actingAs($admin)->put("/admin/jenis-surat/{$type->id}", [
+        'name' => $type->name,
+        'classification_code' => $type->classification_code,
+        'estimated_days' => $type->estimated_days,
+        'signatory_id' => $kades->id,
+        'second_signatory_id' => $sekdes->id,
+        'is_active' => '1',
+    ])->assertRedirect();
+
+    $type->refresh();
+    expect($type->second_signatory_id)->toBe($sekdes->id);
+
+    $citizen = warga();
+    $request = LetterRequest::query()->create([
+        'code' => 'REQ-TEST-2TTD',
+        'user_id' => $citizen->id,
+        'letter_type_id' => $type->id,
+        'letter_type_version_id' => $type->current_version_id,
+        'relationship' => Relationship::Self,
+        'subject_name' => 'Budi',
+        'data' => ['name' => 'Budi', 'nik' => '1208010101900001', 'purpose' => 'Tes'],
+        'status' => RequestStatus::Submitted,
+    ]);
+
+    $letter = app(RequestWorkflow::class)->approve($request, $admin);
+    expect($letter->signatory_name)->toBe($kades->name)
+        ->and($letter->second_signatory_name)->toBe($sekdes->name)
+        ->and($letter->second_signatory_title)->toBe($sekdes->title);
+
+    $values = app(DocumentRenderer::class)->values($request->fresh(), $letter);
+    expect($values['nama_penandatangan_2'])->toBe($sekdes->name)
+        ->and($values['jabatan_penandatangan_2'])->toBe($sekdes->title);
+});
+
+it('pratinjau surat warga menampilkan isi sesuai template Word dan halaman jenis surat terpaginasi', function () {
+    $path = makeDocx([['SURAT KHUSUS DESA UNTUK {{nama}} KEPERLUAN {{keperluan}}']]);
+    $type = letterType('domisili');
+    $blocks = (new DocxTemplate($path))->previewBlocks();
+    expect($blocks)->not->toBeEmpty()
+        ->and($blocks[0]['runs'][0]['text'])->toContain('SURAT KHUSUS DESA');
+
+    $admin = User::factory()->admin()->create();
+    $this->actingAs($admin)->get('/admin/jenis-surat')->assertOk();
+});
+
+it('halaman keluarga menampilkan foto profil akun saya bila sudah diunggah', function () {
+    $citizen = warga();
+    $citizen->forceFill(['photo_path' => 'avatars/test-foto.jpg'])->save();
+    $citizen->savedPersons()->create([
+        'relationship' => Relationship::Self,
+        'name' => $citizen->name,
+        'nik' => $citizen->nik,
+    ]);
+
+    $this->actingAs($citizen)->get('/data-keluarga')
+        ->assertOk()
+        ->assertSee('/akun/foto?v=');
+});

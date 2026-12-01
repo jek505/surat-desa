@@ -83,6 +83,72 @@ class DocxTemplate
         $zip->close();
     }
 
+    /** @return array<int, array<string, mixed>> struktur paragraf & tabel untuk pratinjau HTML */
+    public function previewBlocks(): array
+    {
+        [, $xpath] = $this->load($this->parts['word/document.xml']);
+        $blocks = [];
+
+        foreach ($xpath->query('/w:document/w:body/*') as $node) {
+            if ($node->localName === 'p') {
+                $blocks[] = $this->extractParagraph($xpath, $node);
+            } elseif ($node->localName === 'tbl') {
+                $rows = [];
+                foreach ($xpath->query('./w:tr', $node) as $tr) {
+                    $cells = [];
+                    foreach ($xpath->query('./w:tc', $tr) as $tc) {
+                        $paras = [];
+                        foreach ($xpath->query('./w:p', $tc) as $p) {
+                            $paras[] = $this->extractParagraph($xpath, $p);
+                        }
+                        $cells[] = $paras;
+                    }
+                    $rows[] = $cells;
+                }
+                $blocks[] = ['type' => 'table', 'rows' => $rows];
+            }
+        }
+
+        return $blocks;
+    }
+
+    private function extractParagraph(DOMXPath $xpath, \DOMNode $p): array
+    {
+        $jc = $xpath->query('./w:pPr/w:jc/@w:val', $p)->item(0)?->nodeValue;
+        $align = match ($jc) {
+            'center' => 'center',
+            'right' => 'right',
+            'both', 'distribute' => 'justify',
+            default => 'left',
+        };
+        $border = $xpath->query('./w:pPr/w:pBdr/w:bottom', $p)->length > 0;
+
+        $runs = [];
+        foreach ($xpath->query('.//w:r', $p) as $r) {
+            $text = '';
+            foreach ($r->childNodes as $child) {
+                if ($child->localName === 't') {
+                    $text .= $child->textContent;
+                } elseif ($child->localName === 'tab') {
+                    $text .= '    ';
+                } elseif ($child->localName === 'br') {
+                    $text .= "\n";
+                }
+            }
+            if ($text === '') {
+                continue;
+            }
+            $bNode = $xpath->query('./w:rPr/w:b', $r)->item(0);
+            $bold = $bNode && ! in_array($bNode->getAttributeNS(self::W_NS, 'val'), ['0', 'false'], true);
+            $uNode = $xpath->query('./w:rPr/w:u', $r)->item(0);
+            $underline = $uNode && $uNode->getAttributeNS(self::W_NS, 'val') !== 'none';
+
+            $runs[] = ['text' => $text, 'bold' => $bold, 'underline' => $underline];
+        }
+
+        return ['type' => 'p', 'align' => $align, 'border' => $border, 'runs' => $runs];
+    }
+
     private function load(string $xml): array
     {
         $dom = new DOMDocument;

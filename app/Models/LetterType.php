@@ -10,7 +10,7 @@ class LetterType extends Model
 {
     protected $fillable = [
         'code', 'name', 'classification_code', 'description', 'estimated_days',
-        'needs_attachments', 'signatory_id', 'current_version_id', 'is_active', 'sort',
+        'needs_attachments', 'signatory_id', 'second_signatory_id', 'current_version_id', 'is_active', 'sort',
     ];
 
     protected function casts(): array
@@ -31,6 +31,11 @@ class LetterType extends Model
         return $this->belongsTo(Signatory::class);
     }
 
+    public function secondSignatory(): BelongsTo
+    {
+        return $this->belongsTo(Signatory::class, 'second_signatory_id');
+    }
+
     public function currentVersion(): BelongsTo
     {
         return $this->belongsTo(LetterTypeVersion::class, 'current_version_id');
@@ -49,5 +54,15 @@ class LetterType extends Model
     public function requirements(): HasMany
     {
         return $this->hasMany(LetterTypeRequirement::class)->orderBy('sort');
+    }
+
+    public function requests(): HasMany
+    {
+        return $this->hasMany(LetterRequest::class);
+    }
+
+    public function letters(): HasMany
+    {
+        return $this->hasMany(Letter::class);
     }
 }

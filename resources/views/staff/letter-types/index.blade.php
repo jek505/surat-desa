@@ -35,4 +35,7 @@
             </a>
         @endforeach
     </div>
+    @if ($types->hasPages())
+        <div class="mt-5">{{ $types->links() }}</div>
+    @endif
 </x-layouts.staff>

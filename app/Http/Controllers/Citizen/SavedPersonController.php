@@ -16,7 +16,7 @@ class SavedPersonController extends Controller
     public function index(Request $request): View
     {
         return view('citizen.persons.index', [
-            'persons' => $request->user()->savedPersons()->orderByRaw("relationship = 'self' desc")->orderBy('name')->get(),
+            'persons' => $request->user()->savedPersons()->orderByRaw("relationship = 'self' desc")->orderBy('name')->paginate(15)->withQueryString(),
         ]);
     }
 

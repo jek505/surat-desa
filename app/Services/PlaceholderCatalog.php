@@ -27,6 +27,8 @@ class PlaceholderCatalog
             'tanggal_surat' => ['label' => 'Tanggal surat', 'group' => 'Surat', 'sample' => '28 November 2026'],
             'nama_penandatangan' => ['label' => 'Nama penandatangan', 'group' => 'Surat', 'sample' => 'Ahmad Yani'],
             'jabatan_penandatangan' => ['label' => 'Jabatan penandatangan', 'group' => 'Surat', 'sample' => 'Kepala Desa'],
+            'nama_penandatangan_2' => ['label' => 'Nama penandatangan 2', 'group' => 'Surat', 'sample' => 'Siti Aminah'],
+            'jabatan_penandatangan_2' => ['label' => 'Jabatan penandatangan 2', 'group' => 'Surat', 'sample' => 'Sekretaris Desa'],
             'nama_desa' => ['label' => 'Nama desa', 'group' => 'Desa', 'sample' => 'Desa Contoh'],
             'kecamatan' => ['label' => 'Kecamatan', 'group' => 'Desa', 'sample' => 'Kecamatan Contoh'],
             'kabupaten' => ['label' => 'Kabupaten', 'group' => 'Desa', 'sample' => 'Kabupaten Contoh'],

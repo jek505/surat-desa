@@ -23,9 +23,9 @@ class SignatureQueueController extends Controller
             // Disetujui (belum dicetak) dan Menunggu TTD (sudah dicetak). Hanya yang sudah dicetak bisa ditandai ditandatangani.
             'requests' => LetterRequest::query()->with(['letterType', 'letter'])
                 ->whereIn('status', [RequestStatus::Approved, RequestStatus::AwaitingSignature])
-                ->orderBy('approved_at')->get(),
+                ->orderBy('approved_at')->paginate(20, ['*'], 'halaman')->withQueryString(),
             'ready' => LetterRequest::query()->with(['letterType', 'letter'])
-                ->where('status', RequestStatus::Ready)->latest('updated_at')->get(),
+                ->where('status', RequestStatus::Ready)->latest('updated_at')->paginate(20, ['*'], 'siap')->withQueryString(),
         ]);
     }
 

@@ -116,7 +116,7 @@ Route::prefix('admin')->name('staff.')->middleware(['auth', 'password.changed', 
     // Khusus admin
     Route::middleware('role:admin')->group(function () {
         Route::get('/jenis-surat/kode-isian', [Staff\LetterTypeController::class, 'codes'])->name('letter-types.codes');
-        Route::resource('jenis-surat', Staff\LetterTypeController::class)->except(['show', 'destroy'])
+        Route::resource('jenis-surat', Staff\LetterTypeController::class)->except(['show'])
             ->parameters(['jenis-surat' => 'letterType'])->names('letter-types');
         Route::post('/jenis-surat/{letterType}/duplikat', [Staff\LetterTypeController::class, 'duplicate'])->name('letter-types.duplicate');
         Route::get('/jenis-surat/{letterType}/pratinjau', [Staff\LetterTypeController::class, 'preview'])->name('letter-types.preview');
@@ -127,6 +127,7 @@ Route::prefix('admin')->name('staff.')->middleware(['auth', 'password.changed', 
         Route::post('/jenis-surat/{letterType}/template/batal', [Staff\LetterTypeController::class, 'cancelReview'])->name('letter-types.cancel-review');
         Route::get('/template/{version}/unduh', [Staff\LetterTypeController::class, 'downloadVersion'])->name('letter-types.version.download');
         Route::post('/template/{version}/kembalikan', [Staff\LetterTypeController::class, 'restoreVersion'])->name('letter-types.version.restore');
+        Route::delete('/template/{version}', [Staff\LetterTypeController::class, 'destroyVersion'])->name('letter-types.version.destroy');
         Route::post('/jenis-surat/{letterType}/kolom', [Staff\LetterTypeController::class, 'storeField'])->name('letter-types.fields.store');
         Route::put('/kolom/{field}', [Staff\LetterTypeController::class, 'updateField'])->name('letter-types.fields.update');
         Route::delete('/kolom/{field}', [Staff\LetterTypeController::class, 'destroyField'])->name('letter-types.fields.destroy');

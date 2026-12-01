@@ -44,6 +44,9 @@
                     </label>
                 @endforeach
             </fieldset>
+            @if ($types->hasPages())
+                <div class="mt-3">{{ $types->links() }}</div>
+            @endif
         @endif
 
         @if ($types->isNotEmpty())

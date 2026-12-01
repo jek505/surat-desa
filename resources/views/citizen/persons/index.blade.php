@@ -19,7 +19,11 @@
             @php $self = $p->relationship === Relationship::Self; @endphp
             <article class="baris rounded-2xl border-[1.5px] border-line bg-white p-3.5" style="animation-delay: {{ $i * 60 }}ms">
                 <div class="flex items-center gap-3">
-                    <span class="flex size-[46px] flex-none items-center justify-center rounded-full text-[15px] font-extrabold text-brand-700 {{ $self ? 'bg-brand-700 text-white!' : $warna[$i % 3] }}" aria-hidden="true">{{ $inisial($p->name) }}</span>
+                    @if ($self && auth()->user()->hasPhoto())
+                        <x-avatar :user="auth()->user()" size="size-[46px]" text="text-[15px]" class="ring-0!" />
+                    @else
+                        <span class="flex size-[46px] flex-none items-center justify-center rounded-full text-[15px] font-extrabold text-brand-700 {{ $self ? 'bg-brand-700 text-white!' : $warna[$i % 3] }}" aria-hidden="true">{{ $inisial($p->name) }}</span>
+                    @endif
                     <span class="min-w-0 flex-1">
                         <strong class="block truncate text-base">{{ $p->name }}</strong>
                         <span class="mt-[3px] flex items-center gap-2">
@@ -34,6 +38,10 @@
                 @endunless
             </article>
         @endforeach
+
+        @if ($persons->hasPages())
+            <div class="py-1">{{ $persons->links() }}</div>
+        @endif
 
         <a href="{{ route('citizen.persons.create') }}" class="tekan flex min-h-[54px] items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-line-strong text-[15px] font-bold text-brand-700 no-underline hover:border-brand-700 hover:bg-white">
             <x-icon name="plus" class="size-5" stroke-width="2.2" />Tambah orang

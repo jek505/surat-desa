@@ -22,6 +22,14 @@
             @foreach ($signatories as $s)<option value="{{ $s->id }}" @selected(old('signatory_id', $type->signatory_id) == $s->id)>{{ $s->title }} · {{ $s->name }}</option>@endforeach
         </select>
     </label>
+    <label class="flex flex-col gap-1.5 text-sm font-semibold">Penandatangan 2
+        <select name="second_signatory_id" class="{{ $ctl }}">
+            <option value="">— Tidak ada —</option>
+            @foreach ($signatories as $s)<option value="{{ $s->id }}" @selected(old('second_signatory_id', $type->second_signatory_id) == $s->id)>{{ $s->title }} · {{ $s->name }}</option>@endforeach
+        </select>
+        <span class="text-xs font-normal text-muted">Opsional, isi bila surat butuh 2 tanda tangan.</span>
+        @error('second_signatory_id')<span class="text-xs text-bahaya-800">{{ $message }}</span>@enderror
+    </label>
     <label class="flex flex-col gap-1.5 text-sm font-semibold">Perkiraan lama proses (hari kerja)
         <input name="estimated_days" type="number" min="1" value="{{ old('estimated_days', $type->estimated_days) }}" required data-label="Lama proses" class="{{ $ctl }} font-mono">
         @error('estimated_days')<span class="text-xs text-bahaya-800">{{ $message }}</span>@enderror

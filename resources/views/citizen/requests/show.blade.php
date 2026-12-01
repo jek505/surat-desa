@@ -21,6 +21,10 @@
         $rows[$field->label] = $d['fields'][$field->key] ?? '';
     }
     $rows['Keperluan'] = $d['purpose'] ?? '';
+
+    $renderer = app(DocumentRenderer::class);
+    $templateBlocks = $r->isPurged() ? [] : $renderer->previewBlocks($r->version ?? $r->letterType->currentVersion);
+    $previewValues = $r->isPurged() ? [] : array_merge($renderer->values($r), ['nik' => $r->maskedNik()]);
 @endphp
 
 @if (session('terkirim'))
@@ -145,7 +149,7 @@
                     <h2 class="text-[15px] font-extrabold">Pratinjau</h2>
                     <span class="text-xs text-muted">Tidak bisa diunduh</span>
                 </div>
-                <x-surat-draf class="mt-2.5" :title="$r->letterType->name" :rows="$rows" />
+                <x-surat-draf class="mt-2.5" :title="$r->letterType->name" :rows="$rows" :blocks="$templateBlocks" :values="$previewValues" />
                 <p class="mt-2 text-[13px] text-muted">{{ $s->isNumbered() ? 'Nomor surat tercantum pada surat yang dicetak petugas.' : 'Nomor surat muncul setelah disetujui.' }}</p>
                 @if (DocumentRenderer::isAvailable())
                     <div class="mt-3"><x-letter-preview :src="route('citizen.requests.preview', $r)" /></div>

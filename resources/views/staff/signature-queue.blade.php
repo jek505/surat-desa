@@ -61,6 +61,9 @@
                             x-text="dipilih.length ? 'Tandai ' + dipilih.length + ' surat sudah ditandatangani' : 'Pilih surat yang sudah ditandatangani'">Pilih surat yang sudah ditandatangani</button>
                     </div>
                 @endif
+                @if ($requests->hasPages())
+                    <div class="mt-2">{{ $requests->links() }}</div>
+                @endif
             </form>
 
             @if ($belumDicetak->isNotEmpty())
@@ -134,6 +137,9 @@
                         </table>
                     </div>
                 @endif
+                @if ($requests->hasPages())
+                    <div class="border-t border-[#E4E9E5] px-[18px] py-3">{{ $requests->links() }}</div>
+                @endif
             </section>
 
             {{-- Siap diambil --}}
@@ -180,6 +186,9 @@
                 @empty
                     <p class="px-[18px] py-6 text-sm text-muted">Belum ada surat yang siap diambil.</p>
                 @endforelse
+                @if ($ready->hasPages())
+                    <div class="border-t border-[#E4E9E5] px-[18px] py-3">{{ $ready->links() }}</div>
+                @endif
             </section>
         </div>
     </x-layouts.staff>

@@ -12,7 +12,7 @@ class SignatoryController extends Controller
 {
     public function index(): View
     {
-        return view('staff.signatories', ['signatories' => Signatory::query()->with('letterTypes:id,name,signatory_id')->orderByDesc('is_active')->orderBy('title')->get()]);
+        return view('staff.signatories', ['signatories' => Signatory::query()->with('letterTypes:id,name,signatory_id')->orderByDesc('is_active')->orderBy('title')->paginate(20)->withQueryString()]);
     }
 
     public function store(Request $request): RedirectResponse
